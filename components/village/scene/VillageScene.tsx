@@ -35,6 +35,7 @@ import {
   PATH_D, PATH_PAVERS, HILL_FAR, HILL_NEAR, GROUND_SHAPE, GROUND_LINE, pixelPine, PROPS, DEFAULT_ITEM_SCALE, POSTCARDS, spellCount,
   DEFAULT_LANDMARK_POS, SPUR_PAVERS, DECOR_DEFAULTS, GROUND_Y,
 } from './sceneData'
+import { saved } from '@/lib/ui/saveError'
 
 export { GROUND_Y }
 
@@ -994,7 +995,7 @@ export default function VillageScene({
         } else {
           const supabase = createClient()
           const { data: { user } } = await supabase.auth.getUser()
-          if (user) await supabase.from('notes').insert({ user_id: user.id, space_id: null, title: '', body: `Grateful for: ${text}` })
+          if (user && !(await saved(supabase.from('notes').insert({ user_id: user.id, space_id: null, title: '', body: `Grateful for: ${text}` }), 'save your thank-you'))) return
           window.dispatchEvent(new CustomEvent('4s:notes-changed'))
         }
       } catch { /* ignore — the well is a gesture, not a form */ }
@@ -2782,7 +2783,7 @@ export default function VillageScene({
               onClick={() => { if (arranging) return; reactFigure('somi'); somiLife.walkTo(p.x + 18, GROUND_Y + 68); openSomi() }}
               wander={active} pose={(reactingId === 'somi' || somiPlayBeat) && somiLife.pose === 'idle' ? 'react' : somiLife.pose} face={somiLife.face} sleeping={catSleeps} />
             {somiMood === 'play' && !catSleeps && somiLife.pose === 'idle' && (
-              <g transform={`translate(${somiLife.face * 9} ${somiPlayBeat ? -3 : 0})`} style={{ transition: 'transform 400ms ease' }} pointerEvents="none">
+              <g transform={`translate(${somiLife.face * 9} ${somiPlayBeat ? -3 : 0})`} style={{ transition: 'transform 400ms var(--t-soft, ease)' }} pointerEvents="none">
                 <circle r={2.6} fill="#d9726a" />
                 <path d="M -2 -1 Q 0 1 2 -1 M -2 1 Q 0 -1 2 1" stroke="#f3d3c8" strokeWidth={0.45} fill="none" />
               </g>

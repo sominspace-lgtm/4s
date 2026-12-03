@@ -231,7 +231,7 @@ export function PlantShape({ plant, x, y, scale = 1, changed = false, foliage = 
               transform: plant.thirsty && !plant.dormant ? 'rotate(4deg)' : undefined,
               transformBox: 'fill-box',
               transformOrigin: 'bottom center',
-              transition: 'transform 0.6s ease',
+              transition: 'transform 0.6s var(--t-soft, ease)',
             }} />
         )}
         {plant.thirsty && !plant.dormant && (
