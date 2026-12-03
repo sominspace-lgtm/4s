@@ -19,12 +19,12 @@ import Icon from '@/components/ui/Icon'
 // a guild; memory links belong to a space, not a person), and Settings has no
 // space concept of its own to inherit.
 export default function HouseholdSetup({ userId, userEmail }: { userId: string; userEmail: string }) {
-  const { spaces } = useSharedSpaces(userId)
+  const { spaces, household } = useSharedSpaces(userId)
   const [spaceId, setSpaceId] = useState<string | null>(null)
   // Same auto-select as HouseholdHub — there's only ever one space in
   // practice, so making someone choose it every visit is pure friction.
   useEffect(() => {
-    if (!spaceId && spaces.length > 0) setSpaceId(spaces[0].id)
+    if (!spaceId && household) setSpaceId(household.id)
   }, [spaces, spaceId])
 
   const memories = useMemoryLinks(spaceId)

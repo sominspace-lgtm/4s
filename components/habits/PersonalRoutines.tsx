@@ -35,8 +35,8 @@ const smallBtn: React.CSSProperties = {
 // same week of dots a habit does, filled on the days it was finished.
 export default function PersonalRoutines({ userId, embedded = false }: { userId: string; embedded?: boolean }) {
   const week = getLast7Days()
-  const { spaces } = useSharedSpaces(userId)
-  const spaceId = spaces[0]?.id ?? null
+  const { household } = useSharedSpaces(userId)
+  const spaceId = household?.id ?? null
   const { routines, sharedFromPartner, loading, addRoutine, updateRoutine, removeRoutine, toggleRoutineItem, markRoutineDone, toggleItemShared } =
     usePersonalRoutines(spaceId)
 

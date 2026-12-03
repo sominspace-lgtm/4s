@@ -10,8 +10,8 @@ import { logWin } from '@/lib/household/wins'
 // weekly postcard in the village mailbox reads them back.
 
 export default function GoodBecause({ userId }: { userId: string }) {
-  const { spaces } = useSharedSpaces(userId)
-  const spaceId = spaces[0]?.id ?? null
+  const { household } = useSharedSpaces(userId)
+  const spaceId = household?.id ?? null
   const [hour, setHour] = useState<number | null>(null)
   const [mine, setMine] = useState<{ id: string; title: string } | null>(null)
   const [text, setText] = useState('')

@@ -29,11 +29,11 @@ export default function CalendarEmbed({ userId }: { userId: string }) {
   const [view, setView] = useState<'agenda' | 'month' | 'week' | 'day' | 'routines'>('month')
   // Private by default; events shared into (or made directly in) the
   // household space also show here (2026-08-27) — see useAgendaEntries'
-  // own header comment. spaces[0] matches every other "the household
+  // own header comment. The household space matches every other "the household
   // space" lookup already in the app (Village.tsx, etc.) — a single
   // primary space, not a picker.
-  const { spaces } = useSharedSpaces(userId)
-  const spaceId = spaces[0]?.id ?? null
+  const { household } = useSharedSpaces(userId)
+  const spaceId = household?.id ?? null
 
   const toggleBtn = (active: boolean): React.CSSProperties => ({
     fontSize: '0.66rem', padding: '0.3em 0.75em', borderRadius: '7px', cursor: 'pointer',

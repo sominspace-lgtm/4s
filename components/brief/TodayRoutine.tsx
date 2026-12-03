@@ -29,8 +29,8 @@ export function routineFor(routines: PersonalRoutine[], part: RoutinePart): Pers
 }
 
 export default function TodayRoutine({ userId }: { userId: string }) {
-  const { spaces } = useSharedSpaces(userId)
-  const { routines, loading, toggleRoutineItem, markRoutineDone, toggleItemShared } = usePersonalRoutines(spaces[0]?.id ?? null)
+  const { household } = useSharedSpaces(userId)
+  const { routines, loading, toggleRoutineItem, markRoutineDone, toggleItemShared } = usePersonalRoutines(household?.id ?? null)
   // Re-check the part of the day every few minutes, so it switches on its own.
   const [now, setNow] = useState(() => new Date())
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 5 * 60_000); return () => clearInterval(t) }, [])
@@ -60,7 +60,7 @@ export default function TodayRoutine({ userId }: { userId: string }) {
         <div style={{ marginTop: '0.6rem' }}>
           <RoutineChecklist items={r.items} cadenceDays={r.cadence_days}
             onToggle={id => toggleRoutineItem(r.id, id)}
-            onToggleShared={id => toggleItemShared(r.id, id)} canShare={!!spaces[0]} />
+            onToggleShared={id => toggleItemShared(r.id, id)} canShare={!!household} />
           <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.7rem', flexWrap: 'wrap' }}>
             {total > 0 && <button onClick={() => markRoutineDone(r.id)} className="btn btn-secondary press" style={{ minHeight: 40 }}>All done</button>}
             <button onClick={() => goToSection('habits')} className="btn btn-ghost press" style={{ minHeight: 40 }}>All routines</button>

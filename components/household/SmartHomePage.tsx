@@ -18,8 +18,8 @@ export default function SmartHomePage({ userId, userEmail, homeBlocks, onChangeH
   onLockedNavigate?: (reason: string) => void
 }) {
   const [setup, setSetup] = useState(false)
-  const { spaces } = useSharedSpaces(userId)
-  if (!setup) return <ControlPanel spaceId={spaces[0]?.id ?? null} onSetup={() => setSetup(true)} />
+  const { spaces, household } = useSharedSpaces(userId)
+  if (!setup) return <ControlPanel spaceId={household?.id ?? null} onSetup={() => setSetup(true)} />
   return (
     <div>
       <button onClick={() => setSetup(false)} className="press" style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: '0.8rem', fontFamily: 'var(--font-body)', marginBottom: '0.6rem', padding: 0 }}>‹ Back to controls</button>

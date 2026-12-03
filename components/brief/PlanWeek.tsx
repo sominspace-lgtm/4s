@@ -55,8 +55,8 @@ export default function PlanWeek({ open, onClose, userId }: { open: boolean; onC
   const days = useMemo(() => planDays(), [])
   const first = ymd(days[0]), last = ymd(days[6])
   const { items, update } = useWorkItems()
-  const { spaces } = useSharedSpaces(userId)
-  const spaceId = spaces[0]?.id ?? null
+  const { household } = useSharedSpaces(userId)
+  const spaceId = household?.id ?? null
   const h = useHousehold(spaceId)
   const book = useRecipes(spaceId)
   const [picking, setPicking] = useState<string | null>(null)

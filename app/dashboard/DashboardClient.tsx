@@ -31,6 +31,7 @@ import { ignoreShortcut } from '@/lib/utils/shortcuts'
 import { mergeTodayBlocks, type TodayBlockConfig } from '@/lib/utils/todayBlocks'
 import { mergeHomeBlocks, type HouseholdTabId } from '@/lib/utils/householdLayout'
 import { mergeVillagePanelBlocks } from '@/lib/utils/villagePanel'
+import { orderBy, startPage, type Arrangement } from '@/lib/utils/arrange'
 import type { Mode } from '@/lib/constants/modes'
 import { t } from '@/lib/i18n'
 import { LangContext } from '@/lib/LangContext'
@@ -119,6 +120,7 @@ interface Props {
   initialHouseholdHomeBlocks: SectionConfig[] | null
   initialVillagePanelBlocks: SectionConfig[] | null
   initialVillageLayout: VillageLayout | null
+  initialArrange: Arrangement | null
 }
 
 // Folded into Personal / Today / Household — strip from any saved layout so
@@ -283,7 +285,7 @@ const ALL_HOME_BAR_GROUPS: HomeBarGroup[] = [
   // header. On the shared screen there is no Me, so the shared inbox shows
   // under Home there (see homeBarGroups).
   { id: 'home',     icon: 'household', label: 'Home',       members: ['home', 'housecal', 'upkeep', 'kitchen', 'smarthome', 'reference'] },
-  { id: 'me',       icon: 'personal',  label: 'Me',         members: ['me', 'tasks', 'mail', 'notes', 'habits', 'money', 'vault', 'checkins'] },
+  { id: 'me',       icon: 'personal',  label: 'Me',         members: ['me', 'tasks', 'mail', 'habits', 'notes', 'money', 'checkins', 'vault'] },
   { id: 'places',   icon: 'places',    label: 'Places',     members: ['places', 'places-trips', 'places-nearby'] },
 ]
 
@@ -293,7 +295,7 @@ const SUB_LABELS: Record<string, string> = {
   places: 'Map', 'places-trips': 'Trips', 'places-nearby': 'Nearby',
 }
 
-export default function DashboardClient({ email, userId, isAnonymous, sharedMode, accountCreatedAt, initialVillageLastSeen, initialMilestonesSeen, initialName, initialTheme, initialCustomTheme, initialMode, initialLayout, initialTodayBlocks, initialNotifyPrefs, initialHouseholdHomeBlocks, initialVillagePanelBlocks, initialVillageLayout }: Props) {
+export default function DashboardClient({ email, userId, isAnonymous, sharedMode, accountCreatedAt, initialVillageLastSeen, initialMilestonesSeen, initialName, initialTheme, initialCustomTheme, initialMode, initialLayout, initialTodayBlocks, initialNotifyPrefs, initialHouseholdHomeBlocks, initialVillagePanelBlocks, initialVillageLayout, initialArrange }: Props) {
   const [theme, setTheme] = useState(initialTheme)
   const [customTheme, setCustomTheme] = useState<CustomThemeSeed | null>(initialCustomTheme)
   // Fetch every tab's code once the first screen has settled.
@@ -324,8 +326,8 @@ export default function DashboardClient({ email, userId, isAnonymous, sharedMode
   // sections now, managed by the main Customize-layout panel.)
   const [householdHomeBlocks, setHouseholdHomeBlocks] = useState<SectionConfig[]>(mergeHomeBlocks(initialHouseholdHomeBlocks))
   const [villagePanelBlocks, setVillagePanelBlocks] = useState<SectionConfig[]>(mergeVillagePanelBlocks(initialVillagePanelBlocks))
-  // Today has no blocks to arrange since 2026-10-26; the saved order is kept so old layouts still load.
-  const [todayBlocks] = useState<TodayBlockConfig[]>(mergeTodayBlocks(initialTodayBlocks))
+  // Bar order, page order, Today's blocks and the start page (lib/utils/arrange.ts).
+  const [arrange, setArrange] = useState<Arrangement>(initialArrange ?? {})
   const [notifyPrefs, setNotifyPrefs] = useState<Record<string, boolean>>(initialNotifyPrefs ?? {})
   const [villageLayout, setVillageLayout] = useState<VillageLayout>(initialVillageLayout ?? {})
 
@@ -335,7 +337,8 @@ export default function DashboardClient({ email, userId, isAnonymous, sharedMode
   // opens on Today, where your own day is (2026-09-01, reverted the
   // everyone-lands-on-Village change: on a phone it was an extra tap to
   // "what do I need to do today").
-  const [activeTab, setActiveTab] = useState(sharedMode ? 'village' : 'brief')
+  const [activeTab, setActiveTab] = useState(() => sharedMode ? 'village' : startPage(initialArrange ?? {},
+    ALL_HOME_BAR_GROUPS.map(g => ({ ...g, members: g.members.filter(m => !initialLayout?.some(s => s.id === m && s.hidden)) }))))
   // "Guests are over" (2026-10-16): a switch on the shared device that shows
   // only the village and the guest-safe pages, the same set a live gathering
   // uses, without having to start one. Kept on this device only.
@@ -401,8 +404,8 @@ export default function DashboardClient({ email, userId, isAnonymous, sharedMode
   // and messages independently (same "called in more than one place, synced
   // by a shared event" pattern as useCaptures); 4s:mail-changed keeps this
   // count in sync with whatever the panel does.
-  const { spaces: mailSpaces } = useSharedSpaces(userId)
-  const { unread: mailUnreadList } = useMail(mailSpaces[0]?.id ?? null)
+  const { household: mailSpace } = useSharedSpaces(userId)
+  const { unread: mailUnreadList } = useMail(mailSpace?.id ?? null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [archiveOpen, setArchiveOpen] = useState(false)
   // Village's Archive district needs to open this same panel from deep
@@ -432,40 +435,49 @@ export default function DashboardClient({ email, userId, isAnonymous, sharedMode
   // reader a moment after they arrived. The stamp moves, the story doesn't.
   const [villageLastSeen] = useState(initialVillageLastSeen)
   const villageSeenWritten = useRef(false)
+  // All layout writes go through persist() into saveLayout(). The layout column
+  // is one JSON blob, so a write has to carry everything: this ref always holds
+  // the latest complete copy, so a callback created on first render can't write
+  // old settings back over newer ones.
+  const savedLayout = useRef<LayoutState>({
+    sections: mergeLayout(initialLayout),
+    todayBlocks: mergeTodayBlocks(initialTodayBlocks),
+    householdHomeBlocks: mergeHomeBlocks(initialHouseholdHomeBlocks),
+    villagePanelBlocks: mergeVillagePanelBlocks(initialVillagePanelBlocks),
+    notifyPrefs: initialNotifyPrefs ?? {},
+    villageLastSeen: initialVillageLastSeen ?? undefined,
+    villageLayout: initialVillageLayout ?? {},
+    milestonesSeen: initialMilestonesSeen ?? [],
+    arrange: initialArrange ?? {},
+  })
+  const persist = useCallback((patch: Partial<LayoutState>) => {
+    savedLayout.current = { ...savedLayout.current, ...patch }
+    return saveLayout(userId, savedLayout.current)
+  }, [userId])
+
   const markVillageSeen = useCallback(() => {
     if (villageSeenWritten.current) return
     villageSeenWritten.current = true
-    saveLayout(userId, layoutState(), { villageLastSeen: new Date().toISOString() })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId])
+    void persist({ villageLastSeen: new Date().toISOString() })
+  }, [persist])
 
   const [milestonesSeen, setMilestonesSeen] = useState<string[]>(initialMilestonesSeen ?? [])
   const ackMilestone = useCallback((id: string) => {
-    setMilestonesSeen(prev => {
-      if (prev.includes(id)) return prev
-      const next = [...prev, id]
-      saveLayout(userId, { ...layoutState(), milestonesSeen: prev }, { milestonesSeen: next })
-      return next
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId])
-
-  // All layout writes go through saveLayout(). See lib/persistence/saveLayout.ts:
-  // the layout column is one JSON blob, so a hand-built object that omits a key
-  // silently wipes that setting. Built fresh in each handler so every value is
-  // current at write time.
-  function layoutState(): LayoutState {
-    return { sections, todayBlocks, householdHomeBlocks, villagePanelBlocks, notifyPrefs, villageLastSeen: villageLastSeen ?? undefined, villageLayout, milestonesSeen }
-  }
+    const prev = savedLayout.current.milestonesSeen ?? []
+    if (prev.includes(id)) return
+    const next = [...prev, id]
+    setMilestonesSeen(next)
+    void persist({ milestonesSeen: next })
+  }, [persist])
 
   async function changeNotifyPrefs(next: Record<string, boolean>) {
     setNotifyPrefs(next)
-    await saveLayout(userId, layoutState(), { notifyPrefs: next })
+    await persist({ notifyPrefs: next })
   }
 
   async function changeVillageLayout(next: VillageLayout) {
     setVillageLayout(next)
-    await saveLayout(userId, layoutState(), { villageLayout: next })
+    await persist({ villageLayout: next })
   }
   // The village arrangement is shared across the couple (round 62) — one
   // row per shared space, both partners on the same layout, live. Falls
@@ -476,12 +488,18 @@ export default function DashboardClient({ email, userId, isAnonymous, sharedMode
 
   async function changeHouseholdHomeBlocks(next: SectionConfig[]) {
     setHouseholdHomeBlocks(next)
-    await saveLayout(userId, layoutState(), { householdHomeBlocks: next })
+    await persist({ householdHomeBlocks: next })
   }
 
   async function changeVillagePanelBlocks(next: SectionConfig[]) {
     setVillagePanelBlocks(next)
-    await saveLayout(userId, layoutState(), { villagePanelBlocks: next })
+    await persist({ villagePanelBlocks: next })
+  }
+
+  function changeArrangement(patch: { sections?: SectionConfig[]; arrange?: Arrangement }) {
+    if (patch.sections) setSections(patch.sections)
+    if (patch.arrange) setArrange(patch.arrange)
+    void persist(patch)
   }
 
   // Tab navigation from anywhere (Today's summary cards, search).
@@ -609,7 +627,12 @@ export default function DashboardClient({ email, userId, isAnonymous, sharedMode
   const groupsForMode = ALL_HOME_BAR_GROUPS
     .filter(g => !sharedMode || g.id !== 'me')
     .map(g => (sharedMode && g.id === 'home' ? { ...g, members: [...g.members, 'mail'] } : g))
-  const homeBarGroups = groupsForMode
+  // Then in this person's own order. Me always opens on its grid.
+  const arrangedGroups = orderBy(groupsForMode, arrange.bar, g => g.id).map(g => {
+    const pages = orderBy(g.members.filter(m => m !== 'me'), arrange.pages?.[g.id], m => m)
+    return { ...g, members: g.id === 'me' ? ['me', ...pages] : pages }
+  })
+  const homeBarGroups = arrangedGroups
     .map(g => ({
       ...g,
       members: g.members.filter(m => {
@@ -704,8 +727,8 @@ export default function DashboardClient({ email, userId, isAnonymous, sharedMode
 
     const body = (() => {
       switch (id) {
-        case 'me':       return <MeGrid key="me" visible={navIds} onOpen={go} userId={userId} />
-        case 'brief':    return <DailyBrief key="brief" userId={userId} mode={mode} />
+        case 'me':       return <MeGrid key="me" visible={navIds} order={homeBarGroups.find(g => g.id === 'me')?.members} onOpen={go} userId={userId} />
+        case 'brief':    return <DailyBrief key="brief" userId={userId} mode={mode} arrange={arrange} />
         case 'village':  return <Village key="village" userId={userId} accountCreatedAt={accountCreatedAt} lastSeen={villageLastSeen} onSeen={markVillageSeen} locked={sharedMode} onLockedNavigate={setUnlockReason} layout={sharedVillage.layout} onChangeLayout={sharedVillage.setLayout} ambient={ambient} resetIdleTimer={resetIdleTimer} gathering={gathering.gathering} onStartGathering={gathering.startGathering} onOpenDoors={gathering.openDoors} onUpdatePrep={gathering.updatePrep} onCloseGathering={gathering.closeGathering} guestCount={gathering.contributions.filter(c => c.status === 'visible').length} contributions={gathering.contributions} memories={gathering.memories} onSetMusicUrl={gathering.setMusicUrl} onSetPhotoAlbumUrl={gathering.setPhotoAlbumUrl} onModerate={gathering.moderate} onRemoveContribution={gathering.removeContribution} onUpdateMemory={gathering.updateMemory} onDeleteMemory={gathering.deleteMemory} guestInfo={gathering.guestInfo} onSetGuestInfo={gathering.setGuestInfo} onSetMenu={gathering.setMenu} onSetAgenda={gathering.setAgenda} onSetPinnedContribution={gathering.setPinnedContribution} onSetPinnedNote={gathering.setPinnedNote} petInfo={gathering.petInfo} onSetPetInfo={gathering.setPetInfo} boardNote={gathering.boardNote} panelBlocks={villagePanelBlocks} onChangePanelBlocks={changeVillagePanelBlocks} milestonesSeen={milestonesSeen} onAckMilestone={ackMilestone} guestView={sharedMode && guestView} />
         // Personal areas — one section id each (2026-09-01). Goals folded
         // into the Tasks section 2026-09-03 (see TasksTab).
@@ -801,7 +824,7 @@ export default function DashboardClient({ email, userId, isAnonymous, sharedMode
       <UndoToast />
       <ShortcutHelp open={shortcutHelpOpen} onClose={() => setShortcutHelpOpen(false)} />
       <ArchivePanel open={archiveOpen} onClose={() => setArchiveOpen(false)} userId={userId} accountCreatedAt={accountCreatedAt} />
-      <CustomizePanel open={customizeOpen} sections={sections} current={layoutState()} userId={userId} onChange={setSections} onClose={() => setCustomizeOpen(false)} />
+      <CustomizePanel open={customizeOpen} sections={sections} arrange={arrange} groups={groupsForMode} pageLabel={id => (id === 'mail' ? undefined : SUB_LABELS[id]) ?? sectionLabel(id).label} canPickStart={!sharedMode} onChange={changeArrangement} onClose={() => setCustomizeOpen(false)} />
       {!sharedMode && <ShareInbox />}
       {sharedMode && (
         <SharedSettings open={sharedSettingsOpen} onClose={() => setSharedSettingsOpen(false)}

@@ -264,7 +264,7 @@ export default function Village({ userId, accountCreatedAt = null, lastSeen = nu
     }).catch(() => { /* the card still says "on their way" — a miss is better than a scary error at a party */ })
   }
   // Partners ping each other in home mode — see the useSharedSpaces()
-  // call below for selfIsOwner/pingPartner (needs `spaces`, declared there).
+  // call below for selfIsOwner/pingPartner (needs the household, declared there).
   // The Inventory (round 31, 2026-08-27, "make a inventory tab in arrange
   // where we can place anything from asset library") — a small picker
   // panel, only reachable from inside arrange mode, that drops a new real
@@ -444,22 +444,22 @@ export default function Village({ userId, accountCreatedAt = null, lastSeen = nu
   const { done } = useVillageWork()
   const reflectionDays = useReflectionDays()
   const clock = useVillageClock()
-  const { spaces } = useSharedSpaces(userId)
+  const { household: home } = useSharedSpaces(userId)
   // Photo/memory albums for the community tree's card (2026-09-07) — the
   // household's shared album links (Google Photos, iCloud, …); the tree is
   // the "memories" district now.
-  const { links: memoryLinks } = useMemoryLinks(spaces[0]?.id ?? null)
-  const { rings: villageRings } = useVillageRings(spaces[0]?.id ?? null)
-  const sparks = useVillageSparks(spaces[0]?.id ?? null)
+  const { links: memoryLinks } = useMemoryLinks(home?.id ?? null)
+  const { rings: villageRings } = useVillageRings(home?.id ?? null)
+  const sparks = useVillageSparks(home?.id ?? null)
   // Partners ping each other in home mode (2026-09-04) — same idea as
   // guest ping, a session-authed route instead of the guest token one.
   // 'sylvia' = the space owner, 'harry' = the other accepted member.
-  const selfIsOwner = spaces[0]?.owner_id === userId
+  const selfIsOwner = home?.owner_id === userId
   // A typed note is a real message, not a nudge (2026-09-17) — it goes
   // through Mail (persisted, read receipts, shows up in MailHub) instead of
   // the ephemeral ping route. A chip ("Come here", "Running late") stays a
   // one-off nudge — nobody needs "Running late" sitting in their inbox.
-  const mail = useMail(spaces[0]?.id ?? null)
+  const mail = useMail(home?.id ?? null)
   const pingPartner = (_who: 'sylvia' | 'harry', reason: string, note?: string) => {
     if (note) { void mail.send(note); return }
     void fetch('/api/village/ping', {
@@ -470,9 +470,9 @@ export default function Village({ userId, accountCreatedAt = null, lastSeen = nu
   }
   // Is the other partner around? Empty (no rows / no space) = assume yes and
   // show the couple. When they're out, the scene drops to a single figure.
-  const partnerPresence = usePartnerPresence(userId, spaces[0]?.id ?? null)
+  const partnerPresence = usePartnerPresence(userId, home?.id ?? null)
   const bothHome = partnerPresence.length === 0 || partnerPresence.every(p => p.online)
-  const horizon = useSharedHorizon(spaces.length > 0)
+  const horizon = useSharedHorizon(!!home)
   // Real occupancy signal (round 16, 2026-08-27) — "Home → house lights ON,
   // Away → house lights OFF... structure it so additional Smart Home states
   // can be added later." No explicit "home/away" device exists yet, so this
@@ -480,11 +480,11 @@ export default function Village({ userId, accountCreatedAt = null, lastSeen = nu
   // (not false) while devices are still loading or there's no household
   // space at all — VillageScene falls back to its own day/night glow in
   // that case rather than reading "no data yet" as "definitely away."
-  const { devices: smartHomeDevices, loading: smartHomeLoading, activeScene, binDays } = useSmartHome(spaces[0]?.id ?? null)
+  const { devices: smartHomeDevices, loading: smartHomeLoading, activeScene, binDays } = useSmartHome(home?.id ?? null)
   const homeOccupied = smartHomeLoading || smartHomeDevices.length === 0 ? null : smartHomeDevices.some(d => d.on_state)
   // The cottage's windows follow the real lights (2026-11-18): dark when
   // they are off, lit when on, tinted their colour, dimmer when dimmed.
-  useHomeAssistantSync(spaces[0]?.id ?? null, !compact)
+  useHomeAssistantSync(home?.id ?? null, !compact)
   const homeLights = useMemo(
     () => (smartHomeLoading ? null : homeLightsOf(smartHomeDevices.map(deviceView))),
     [smartHomeDevices, smartHomeLoading],
@@ -503,7 +503,7 @@ export default function Village({ userId, accountCreatedAt = null, lastSeen = nu
     const upcoming = people.map(p => daysUntilBirthday(p.birthday)).filter((d): d is number => d != null)
     return upcoming.length ? Math.min(...upcoming) : null
   }, [people])
-  const { ideas } = useDateIdeas(spaces[0]?.id ?? null)
+  const { ideas } = useDateIdeas(home?.id ?? null)
   const { trips } = useTrips()
   const tripCount = trips.filter(t => t.status !== 'done' && t.status !== 'cancelled').length
 
@@ -670,9 +670,9 @@ export default function Village({ userId, accountCreatedAt = null, lastSeen = nu
 
   // The Home cottage glance-card (tonight's dinner, next home task, bins,
   // active scene). Threaded to the hookless scene as one object.
-  const household = useHousehold(spaces[0]?.id ?? null)
-  const routinesHook = useRoutines(spaces[0]?.id ?? null)
-  const personalRoutines = usePersonalRoutines(locked ? null : spaces[0]?.id ?? null)
+  const household = useHousehold(home?.id ?? null)
+  const routinesHook = useRoutines(home?.id ?? null)
+  const personalRoutines = usePersonalRoutines(locked ? null : home?.id ?? null)
   const [dinnerOpen, setDinnerOpen] = useState(false)
   const homeCard = useMemo(() => {
     const tonight = dinnerFor(household.meals)
@@ -726,7 +726,7 @@ export default function Village({ userId, accountCreatedAt = null, lastSeen = nu
   const { items: calendarEvents } = useEvents()
   // Our photos on the notice board (2026-10-25): one at a time, changing
   // every 30 seconds. With guests over, only the photos marked for them.
-  const { items: allPhotos } = useHouseholdPhotos(spaces[0]?.id ?? null, guestView || guestLive)
+  const { items: allPhotos } = useHouseholdPhotos(home?.id ?? null, guestView || guestLive)
   // On this day (2026-10-29): when a photo from this week in an earlier year
   // exists, the board shows those instead, with how long ago it was.
   const boardPhotos = useMemo(() => {
@@ -762,7 +762,7 @@ export default function Village({ userId, accountCreatedAt = null, lastSeen = nu
   useEffect(() => { try { setPostcardSeen(localStorage.getItem(postcardKey) === '1') } catch { /* private mode */ } }, [postcardKey])
   const [mailboxOpen, setMailboxOpen] = useState(false)
   const [postcardOpen, setPostcardOpen] = useState(false)
-  const nameFor = useCallback((id: string) => (id === spaces[0]?.owner_id ? 'Sylvia' : 'Harry'), [spaces])
+  const nameFor = useCallback((id: string) => (id === home?.owner_id ? 'Sylvia' : 'Harry'), [home])
   useEffect(() => {
     if (boardPhotos.length < 2) return
     const t = setInterval(() => setPhotoIdx(n => n + 1), 30_000)
@@ -1072,7 +1072,7 @@ export default function Village({ userId, accountCreatedAt = null, lastSeen = nu
             pointerEvents: 'none', transition: 'all 500ms ease',
           }}>
             {!guestLive && (
-              <AmbientInfo inline spaceId={spaces[0]?.id ?? null} userId={userId}
+              <AmbientInfo inline spaceId={home?.id ?? null} userId={userId}
                 timeLabel={timeLabel} dateLabel={dateLabel} weather={weather}
                 partOfDay={partOfDay} binLine={binLine} ambient={ambient}
                 nextEvent={guestView ? null : structures.calendar[0] ?? null} />
@@ -1397,7 +1397,7 @@ export default function Village({ userId, accountCreatedAt = null, lastSeen = nu
         )}
 
         {kitchenOpen && (
-          <KitchenMode spaceId={spaces[0]?.id ?? null} onClose={() => setKitchenOpen(false)} />
+          <KitchenMode spaceId={home?.id ?? null} onClose={() => setKitchenOpen(false)} />
         )}
 
         {preview && (
@@ -1426,7 +1426,7 @@ export default function Village({ userId, accountCreatedAt = null, lastSeen = nu
         {guestPanelOpen && gathering && (
           <VillageGuestPanel
             gathering={gathering}
-            spaceId={spaces[0]?.id ?? null}
+            spaceId={home?.id ?? null}
             contributions={contributions}
             guestUrl={guestUrl}
             qrDataUri={qrDataUri}
@@ -1488,7 +1488,7 @@ export default function Village({ userId, accountCreatedAt = null, lastSeen = nu
           ))}
         </Sheet>
         <Sheet open={postcardOpen} title="Postcard" onClose={() => setPostcardOpen(false)}>
-          <Postcard spaceId={spaces[0]?.id ?? null} userId={userId} nameFor={nameFor} />
+          <Postcard spaceId={home?.id ?? null} userId={userId} nameFor={nameFor} />
         </Sheet>
 
         {/* A photo pinned on the notice board, opened big when tapped (2026-10-25). */}

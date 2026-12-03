@@ -158,6 +158,11 @@ export const PLACE_KINDS: Record<string, KindSpec> = {
   },
 }
 
+/** Whether a pin carries a category: its main one or any of the others. */
+export function hasKind(place: { kind: string; kinds?: string[] | null }, kind: string): boolean {
+  return place.kind === kind || !!place.kinds?.includes(kind)
+}
+
 export function kindSpec(kind: string): KindSpec {
   return PLACE_KINDS[kind] ?? PLACE_KINDS.place
 }

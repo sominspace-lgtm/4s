@@ -7,6 +7,7 @@ import DashboardClient from './DashboardClient'
 import type { SectionConfig } from '@/components/ui/CustomizePanel'
 import type { TodayBlockConfig } from '@/lib/utils/todayBlocks'
 import type { VillageLayout } from '@/lib/village/layout'
+import type { Arrangement } from '@/lib/utils/arrange'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -65,6 +66,7 @@ export default async function DashboardPage() {
       initialVillagePanelBlocks={villagePanelBlocks ?? null}
       initialVillageLayout={villageLayout ?? null}
       initialMilestonesSeen={milestonesSeen ?? null}
+      initialArrange={(prefs?.layout?.arrange as Arrangement | undefined) ?? null}
     />
   )
 }

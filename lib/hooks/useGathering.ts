@@ -278,7 +278,9 @@ export function useGathering(userId: string): UseGathering {
           // effectively open, so flip the wall over to welcome mode.
           if (g.phase === 'prep') {
             setGathering(prev => (prev ? { ...prev, phase: 'live' } : prev))
-            void supabase.from('gatherings').update({ phase: 'live' }).eq('id', g.id)
+            // .then() is what sends it: a query builder does nothing until awaited.
+            supabase.from('gatherings').update({ phase: 'live' }).eq('id', g.id)
+              .then(({ error }) => { if (error) console.error('[4s] could not open the doors:', error.message) })
           }
         },
       )

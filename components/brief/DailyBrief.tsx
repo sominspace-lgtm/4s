@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { format } from 'date-fns'
 import { useWorkItems, dueUrgency } from '@/lib/hooks/useWorkItems'
 import { useHabits, isDueOn } from '@/lib/hooks/useHabits'
@@ -23,6 +23,7 @@ import TodaySmartHome from './TodaySmartHome'
 import Breathing from '@/components/focus/Breathing'
 import WeekReview from '@/components/review/WeekReview'
 import { useLang } from '@/lib/LangContext'
+import { todayLayout, TODAY_ITEMS, type Arrangement } from '@/lib/utils/arrange'
 
 // Today on one screen (2026-10-26). What used to be a stack of a dozen
 // blocks (energy, stats, a suggested action, a whisper, capacity, the area
@@ -40,13 +41,13 @@ const UP_NEXT = 5
 
 interface Next { key: string; title: string; kind: string; late: boolean; finish: () => void; open: () => void }
 
-export default function DailyBrief({ userId, mode = 'friend' }: { userId: string; mode?: Mode }) {
+export default function DailyBrief({ userId, mode = 'friend', arrange = {} }: { userId: string; mode?: Mode; arrange?: Arrangement }) {
   const lang = useLang()
   const { items, setStatus } = useWorkItems()
   const { habits, completions, toggleDay } = useHabits()
   const { items: focusItems, snooze } = useFocusItems()
-  const { spaces } = useSharedSpaces(userId)
-  const spaceId = spaces[0]?.id ?? null
+  const { household } = useSharedSpaces(userId)
+  const spaceId = household?.id ?? null
   const h = useHousehold(spaceId)
 
   const [hour, setHour] = useState<number | null>(null)
@@ -103,97 +104,102 @@ export default function DailyBrief({ userId, mode = 'friend' }: { userId: string
 
   const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: '1rem 1.15rem', boxShadow: 'var(--elev-1)' }
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-      <section style={card}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', marginBottom: '0.7rem' }}>
-          <span style={{ flex: 1, fontFamily: 'var(--font-display)', fontSize: '1.15rem', color: 'var(--text)' }}>{greeting}</span>
-          <span suppressHydrationWarning style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{format(new Date(), 'EEE, MMM d')}</span>
-        </div>
-
-        {recovery && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '0.5rem', padding: '0.8rem', marginBottom: '0.7rem', borderRadius: 12, background: 'color-mix(in srgb, var(--emerald) 7%, transparent)' }}>
-            <span style={{ fontSize: '0.88rem', color: 'var(--text)' }}>Just one thing today. You&apos;re doing enough.</span>
-            <Breathing />
-            <span style={{ fontSize: '0.82rem', color: 'var(--muted)', fontStyle: 'italic' }}>{quote}</span>
+  const blocks: Record<string, React.ReactNode> = {
+    next: (
+        <section style={card}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', marginBottom: '0.7rem' }}>
+            <span style={{ flex: 1, fontFamily: 'var(--font-display)', fontSize: '1.15rem', color: 'var(--text)' }}>{greeting}</span>
+            <span suppressHydrationWarning style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{format(new Date(), 'EEE, MMM d')}</span>
           </div>
-        )}
 
-        {/* Add anything from Today (2026-10-27), the same smart add as the +. */}
-        <div style={{ border: '1px solid var(--border)', borderRadius: 12, background: 'var(--bg)', overflow: 'hidden', marginBottom: '0.9rem' }}>
-          <CaptureBox inline />
-        </div>
-
-        <div className="t-label" style={{ marginBottom: '0.2rem' }}>Up next</div>
-        {shown.length === 0 ? (
-          <div style={{ fontSize: '0.88rem', color: 'var(--muted)', padding: '0.5rem 0' }}>Nothing needs you right now.</div>
-        ) : shown.map(n => {
-          const isDone = finished.has(n.key)
-          return (
-            <div key={n.key} style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', padding: '0.45rem 0', borderBottom: '1px solid var(--faint)', opacity: isDone ? 0.5 : 1 }}>
-              <DoneCircle done={isDone} onClick={() => { if (!isDone) n.finish() }} label={`${n.title}: mark done`} />
-              <button onClick={n.open} style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-body)' }}>
-                <span style={{ display: 'block', fontSize: '0.92rem', color: 'var(--text)', textDecoration: isDone ? 'line-through' : 'none' }}>{n.title}</span>
-                <span style={{ display: 'block', fontSize: '0.72rem', color: n.late ? 'var(--rose)' : 'var(--muted)' }}>{n.kind}</span>
-              </button>
+          {recovery && (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '0.5rem', padding: '0.8rem', marginBottom: '0.7rem', borderRadius: 12, background: 'color-mix(in srgb, var(--emerald) 7%, transparent)' }}>
+              <span style={{ fontSize: '0.88rem', color: 'var(--text)' }}>Just one thing today. You&apos;re doing enough.</span>
+              <Breathing />
+              <span style={{ fontSize: '0.82rem', color: 'var(--muted)', fontStyle: 'italic' }}>{quote}</span>
             </div>
-          )
-        })}
-        {extra > 0 && !recovery && <div style={{ fontSize: '0.78rem', color: 'var(--muted)', paddingTop: '0.4rem' }}>And {extra} more after these.</div>}
+          )}
 
-        {spaceId && (
-          <button onClick={() => goToSection('kitchen')} className="press" style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', width: '100%', marginTop: '0.8rem', padding: '0.6rem 0.75rem', borderRadius: 12, cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-body)', background: 'var(--surface2)', border: '1px solid var(--border)' }}>
-            <span style={{ fontSize: '0.75rem', color: 'var(--muted)', width: '3.6rem', flexShrink: 0 }}>Tonight</span>
-            <span style={{ flex: 1, fontSize: '0.9rem', color: dinner ? 'var(--text)' : 'var(--muted)' }}>{dinner ? dinner.title : 'No dinner planned yet'}</span>
+          {/* Add anything from Today (2026-10-27), the same smart add as the +. */}
+          <div style={{ border: '1px solid var(--border)', borderRadius: 12, background: 'var(--bg)', overflow: 'hidden', marginBottom: '0.9rem' }}>
+            <CaptureBox inline />
+          </div>
+
+          <div className="t-label" style={{ marginBottom: '0.2rem' }}>Up next</div>
+          {shown.length === 0 ? (
+            <div style={{ fontSize: '0.88rem', color: 'var(--muted)', padding: '0.5rem 0' }}>Nothing needs you right now.</div>
+          ) : shown.map(n => {
+            const isDone = finished.has(n.key)
+            return (
+              <div key={n.key} style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', padding: '0.45rem 0', borderBottom: '1px solid var(--faint)', opacity: isDone ? 0.5 : 1 }}>
+                <DoneCircle done={isDone} onClick={() => { if (!isDone) n.finish() }} label={`${n.title}: mark done`} />
+                <button onClick={n.open} style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-body)' }}>
+                  <span style={{ display: 'block', fontSize: '0.92rem', color: 'var(--text)', textDecoration: isDone ? 'line-through' : 'none' }}>{n.title}</span>
+                  <span style={{ display: 'block', fontSize: '0.72rem', color: n.late ? 'var(--rose)' : 'var(--muted)' }}>{n.kind}</span>
+                </button>
+              </div>
+            )
+          })}
+          {extra > 0 && !recovery && <div style={{ fontSize: '0.78rem', color: 'var(--muted)', paddingTop: '0.4rem' }}>And {extra} more after these.</div>}
+
+          {spaceId && (
+            <button onClick={() => goToSection('kitchen')} className="press" style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', width: '100%', marginTop: '0.8rem', padding: '0.6rem 0.75rem', borderRadius: 12, cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-body)', background: 'var(--surface2)', border: '1px solid var(--border)' }}>
+              <span style={{ fontSize: '0.75rem', color: 'var(--muted)', width: '3.6rem', flexShrink: 0 }}>Tonight</span>
+              <span style={{ flex: 1, fontSize: '0.9rem', color: dinner ? 'var(--text)' : 'var(--muted)' }}>{dinner ? dinner.title : 'No dinner planned yet'}</span>
+              <span aria-hidden style={{ color: 'var(--muted)' }}>›</span>
+            </button>
+          )}
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', marginTop: '0.75rem' }}>
+            <button onClick={() => setPlanOpen(true)} className="btn btn-ghost press" style={{ fontSize: '0.78rem', whiteSpace: 'nowrap', padding: '0.4rem 0.5rem' }}>Plan the week</button>
+            <button onClick={() => setRecoveryMode(!recovery)} className="btn btn-ghost press" style={{ fontSize: '0.78rem', whiteSpace: 'nowrap', padding: '0.4rem 0.5rem', color: 'var(--muted)' }}>{recovery ? "I'm okay now" : 'Overwhelmed?'}</button>
+          </div>
+        </section>
+    ),
+    plan: sunday && !recovery && (
+          <button onClick={() => setPlanOpen(true)} className="press organic" style={{
+            display: 'flex', alignItems: 'center', gap: '0.7rem', width: '100%', textAlign: 'left', cursor: 'pointer',
+            padding: '0.85rem 1rem', borderRadius: 14, fontFamily: 'var(--font-body)',
+            background: 'color-mix(in srgb, var(--emerald) 8%, var(--surface))', border: '1px solid color-mix(in srgb, var(--emerald) 24%, var(--border))',
+          }}>
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+              <span style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', color: 'var(--text)' }}>Plan the week</span>
+              <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>Tasks on days, dinners picked, chores split. A few minutes.</span>
+            </span>
             <span aria-hidden style={{ color: 'var(--muted)' }}>›</span>
           </button>
-        )}
+    ),
+    smarthome: <TodaySmartHome spaceId={spaceId} />,
+    good: <GoodBecause userId={userId} />,
+    checkin: <CheckinCard userId={userId} />,
+    focus: focusItems.length > 0 && <PulseSection items={focusItems} snooze={snooze} />,
+    routine: <TodayRoutine userId={userId} />,
+    thread: <DailyThread userId={userId} />,
+    calendar: <div id="brief-calendar"><CalendarEmbed userId={userId} /></div>,
+    week: <div id="week-review"><WeekReview mode={mode} /></div>,
+  }
+  // Order and visibility are the person's own (Arrange your app → Today).
+  const layout = todayLayout(arrange)
+  const moreNames = TODAY_ITEMS.filter(i => layout.more.includes(i.id) && i.id !== 'focus').map(i => i.label)
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', marginTop: '0.75rem' }}>
-          <button onClick={() => setPlanOpen(true)} className="btn btn-ghost press" style={{ fontSize: '0.78rem', whiteSpace: 'nowrap', padding: '0.4rem 0.5rem' }}>Plan the week</button>
-          <button onClick={() => setRecoveryMode(!recovery)} className="btn btn-ghost press" style={{ fontSize: '0.78rem', whiteSpace: 'nowrap', padding: '0.4rem 0.5rem', color: 'var(--muted)' }}>{recovery ? "I'm okay now" : 'Overwhelmed?'}</button>
-        </div>
-      </section>
-
-      {sunday && !recovery && (
-        <button onClick={() => setPlanOpen(true)} className="press organic" style={{
-          display: 'flex', alignItems: 'center', gap: '0.7rem', width: '100%', textAlign: 'left', cursor: 'pointer',
-          padding: '0.85rem 1rem', borderRadius: 14, fontFamily: 'var(--font-body)',
-          background: 'color-mix(in srgb, var(--emerald) 8%, var(--surface))', border: '1px solid color-mix(in srgb, var(--emerald) 24%, var(--border))',
-        }}>
-          <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
-            <span style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', color: 'var(--text)' }}>Plan the week</span>
-            <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>Tasks on days, dinners picked, chores split. A few minutes.</span>
-          </span>
-          <span aria-hidden style={{ color: 'var(--muted)' }}>›</span>
-        </button>
-      )}
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+      {layout.top.map(id => <Fragment key={id}>{blocks[id]}</Fragment>)}
       <PlanWeek open={planOpen} onClose={() => setPlanOpen(false)} userId={userId} />
 
-      <TodaySmartHome spaceId={spaceId} />
-
-      <GoodBecause userId={userId} />
-      <CheckinCard userId={userId} />
-
-      <button onClick={toggleMore} aria-expanded={more} className="press" style={{
-        display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', minHeight: 56, padding: '0.4rem 0.2rem',
-        background: 'none', border: 'none', borderTop: '1px solid var(--faint)', cursor: 'pointer', fontFamily: 'var(--font-body)', textAlign: 'left',
-      }}>
-        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: '0.9rem', color: 'var(--text)' }}>More on Today</span>
-          <span style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{focusItems.length ? `${focusItems.length} to look at · ` : ''}Routine, the day, calendar, the week</span>
-        </span>
-        <span aria-hidden style={{ color: 'var(--muted)', transform: more ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s' }}>›</span>
-      </button>
-      {more && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-          {focusItems.length > 0 && <PulseSection items={focusItems} snooze={snooze} />}
-          <TodayRoutine userId={userId} />
-          <DailyThread userId={userId} />
-          <div id="brief-calendar"><CalendarEmbed userId={userId} /></div>
-          <div id="week-review"><WeekReview mode={mode} /></div>
-        </div>
+      {layout.more.length > 0 && (
+        <button onClick={toggleMore} aria-expanded={more} className="press" style={{
+          display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', minHeight: 56, padding: '0.4rem 0.2rem',
+          background: 'none', border: 'none', borderTop: '1px solid var(--faint)', cursor: 'pointer', fontFamily: 'var(--font-body)', textAlign: 'left',
+        }}>
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '0.9rem', color: 'var(--text)' }}>More on Today</span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{focusItems.length && layout.more.includes('focus') ? `${focusItems.length} to look at · ` : ''}{moreNames.join(', ')}</span>
+          </span>
+          <span aria-hidden style={{ color: 'var(--muted)', transform: more ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s' }}>›</span>
+        </button>
       )}
+      {more && layout.more.map(id => <Fragment key={id}>{blocks[id]}</Fragment>)}
     </div>
   )
 }

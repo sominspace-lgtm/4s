@@ -18,9 +18,9 @@ import IconButton from '@/components/ui/IconButton'
 // copy should never imply otherwise — no "abandoned", no "failed", no dimming
 // beyond what's needed to separate past from present.
 export default function GoalsSection({ userId }: { userId: string }) {
-  const { spaces } = useSharedSpaces(userId)
+  const { spaces, household } = useSharedSpaces(userId)
   const [spaceId, setSpaceId] = useState<string | null>(null)
-  const g = useGoals(spaceId ?? spaces[0]?.id ?? null)
+  const g = useGoals(spaceId ?? household?.id ?? null)
 
   const [showEnded, setShowEnded] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -107,7 +107,7 @@ export default function GoalsSection({ userId }: { userId: string }) {
             {spaces.length > 0 && (
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.72rem', color: 'var(--muted)', cursor: 'pointer' }}>
                 <input type="checkbox" checked={shared} onChange={e => setShared(e.target.checked)} />
-                Share with {spaces[0]?.name ?? 'household'}
+                Share with {household?.name ?? 'household'}
               </label>
             )}
             <button type="submit" disabled={!title.trim()} className="btn btn-primary press" style={{ fontSize: '0.72rem', alignSelf: 'flex-start' }}>

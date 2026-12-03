@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/client'
 import type { SectionConfig } from '@/components/ui/CustomizePanel'
 import type { TodayBlockConfig } from '@/lib/utils/todayBlocks'
 import type { VillageLayout } from '@/lib/village/layout'
+import type { Arrangement } from '@/lib/utils/arrange'
 
 // THE single writer for user_prefs.layout.
 //
@@ -60,6 +61,8 @@ export interface LayoutState {
   // once, then its id lands here so it never fires again. Optional for the
   // same reason the others are.
   milestonesSeen?: string[]
+  // Bar order, page order, Today's blocks and the start page.
+  arrange?: Arrangement
 }
 
 export async function saveLayout(

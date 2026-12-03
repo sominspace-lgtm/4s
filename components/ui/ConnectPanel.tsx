@@ -32,8 +32,7 @@ interface Props {
 
 export default function ConnectPanel({ open, userId, userEmail, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null)
-  const { spaces } = useSharedSpaces(userId)
-  const primarySpace = spaces[0]
+  const { household: primarySpace } = useSharedSpaces(userId)
 
   useEffect(() => {
     function handle(e: MouseEvent) {

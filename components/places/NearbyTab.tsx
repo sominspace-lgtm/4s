@@ -6,7 +6,7 @@ import { usePlaces, type Place } from '@/lib/hooks/usePlaces'
 import { useLists } from '@/lib/hooks/useLists'
 import type { Trip } from '@/lib/hooks/useTrips'
 import { haversineKm, formatDistance } from '@/lib/utils/geo'
-import { kindSpec, isBathroomIntent, KIND_ORDER } from '@/lib/constants/placeKinds'
+import { kindSpec, isBathroomIntent, KIND_ORDER, hasKind } from '@/lib/constants/placeKinds'
 import { openState } from '@/lib/utils/placeHours'
 import PlaceSheet from '@/components/places/PlaceSheet'
 
@@ -98,7 +98,7 @@ export default function NearbyTab({ spaceId, hasSpace, theme, sharedOnly = false
     // once Court is selected, since the list is already distance-sorted.
     if (category === 'openNow') list = list.filter(({ place }) => openState(place.details) === 'open')
     else if (category === 'bathroom') list = list.filter(({ place }) => place.has_bathroom || codedPlaceIds.has(place.id))
-    else if (category) list = list.filter(({ place }) => place.kind === category)
+    else if (category) list = list.filter(({ place }) => hasKind(place, category))
 
     if (q) {
       // Searching looks across every pin with a location, not just the

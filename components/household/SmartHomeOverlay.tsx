@@ -26,7 +26,7 @@ export default function SmartHomeOverlay({ open, onClose, userId, userEmail, hom
 }) {
   // The control panel first (2026-11-18); setting things up is one tap away.
   const [setup, setSetup] = useState(false)
-  const { spaces } = useSharedSpaces(userId)
+  const { spaces, household } = useSharedSpaces(userId)
   useEffect(() => { if (!open) setSetup(false) }, [open])
   return (
     <>
@@ -79,7 +79,7 @@ export default function SmartHomeOverlay({ open, onClose, userId, userEmail, hom
           }}><Icon name="village" size={13} /> Village</button>
         </div>
         <div style={{ flex: 1, overflowY: 'auto', padding: '1rem 1.2rem 2rem' }}>
-          {open && !setup && <ControlPanel spaceId={spaces[0]?.id ?? null} onSetup={() => setSetup(true)} />}
+          {open && !setup && <ControlPanel spaceId={household?.id ?? null} onSetup={() => setSetup(true)} />}
           {open && setup && (
             <>
             <button onClick={() => setSetup(false)} className="press" style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: '0.8rem', fontFamily: 'var(--font-body)', marginBottom: '0.6rem', padding: 0 }}>‹ Back to controls</button>

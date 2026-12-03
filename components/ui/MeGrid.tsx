@@ -7,6 +7,7 @@ import { useHabits } from '@/lib/hooks/useHabits'
 import { useSubscriptions } from '@/lib/hooks/useSubscriptions'
 import { useWishlist } from '@/lib/hooks/useWishlist'
 import { useCheckins } from '@/lib/hooks/useCheckins'
+import { orderBy } from '@/lib/utils/arrange'
 
 // Me (2026-10-21 redesign): your own things as a grid of tiles instead of a
 // row of eight pills. Each tile says one useful thing about what is inside.
@@ -25,7 +26,7 @@ const TILES: { id: string; label: string; icon: IconName; tint: string }[] = [
   { id: 'vault',    label: 'Passwords', icon: 'lock',      tint: 'var(--slate, var(--muted))' },
 ]
 
-export default function MeGrid({ visible, onOpen, userId }: { visible: Set<string>; onOpen: (id: string) => void; userId: string }) {
+export default function MeGrid({ visible, order, onOpen, userId }: { visible: Set<string>; order?: string[]; onOpen: (id: string) => void; userId: string }) {
   const { items } = useWorkItems()
   const { habits, completions } = useHabits()
   const { total } = useSubscriptions()
@@ -51,7 +52,7 @@ export default function MeGrid({ visible, onOpen, userId }: { visible: Set<strin
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(10rem, 45%), 1fr))', gap: '0.75rem' }}>
-      {TILES.filter(t => visible.has(t.id)).map(t => (
+      {orderBy(TILES, order, t => t.id).filter(t => visible.has(t.id)).map(t => (
         <button key={t.id} onClick={() => onOpen(t.id)} className="press organic" style={{
           display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.55rem', textAlign: 'left',
           minHeight: 112, padding: '1rem', cursor: 'pointer', fontFamily: 'var(--font-body)',

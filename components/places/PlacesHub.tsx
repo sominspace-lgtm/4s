@@ -88,7 +88,7 @@ export default function PlacesHub({ userId, theme, sharedOnly = false, forcedTab
     [ideas],
   )
 
-  const kindsInUse = useMemo(() => Array.from(new Set(places.map(p => p.kind))), [places])
+  const kindsInUse = useMemo(() => Array.from(new Set(places.flatMap(p => [p.kind, ...(p.kinds ?? [])]))), [places])
   const tagsInUse = useMemo(() => Array.from(new Set(places.flatMap(p => p.tags))).sort(), [places])
 
   const activeRadius = useMemo(() => {

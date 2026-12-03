@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { pickHousehold } from '@/lib/utils/householdSpace'
 
 export interface SharedSpace {
   id: string
@@ -121,6 +122,7 @@ export function useSharedSpaces(userId: string) {
 
   return {
     spaces, members, loading, ready,
+    household: pickHousehold(spaces, members),
     createSpace, removeSpace, setMemoriesUrl, setMusicUrl,
     inviteMember, removeMember, acceptInvite, declineInvite, membersOf, invitesFor,
   }

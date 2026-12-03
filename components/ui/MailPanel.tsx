@@ -18,8 +18,8 @@ export default function MailPanel({ open, userId, onClose }: {
   onClose: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const { spaces } = useSharedSpaces(userId)
-  const spaceId = spaces[0]?.id ?? null
+  const { household } = useSharedSpaces(userId)
+  const spaceId = household?.id ?? null
   const { messages, send, markRead } = useMail(spaceId)
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)

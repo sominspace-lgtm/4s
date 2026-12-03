@@ -18,6 +18,8 @@ import UndoToast from '@/components/ui/UndoToast'
 import { withUndo } from '@/lib/ui/undo'
 import QuickNote from '@/components/ui/QuickNote'
 import Village from '@/components/village/Village'
+import CustomizePanel, { DEFAULT_SECTIONS } from '@/components/ui/CustomizePanel'
+import { orderBy, type Arrangement } from '@/lib/utils/arrange'
 import AvoidRow from '@/components/habits/AvoidRow'
 import WatchList from '@/components/household/WatchList'
 import DateIdeasList from '@/components/household/DateIdeasList'
@@ -42,8 +44,15 @@ export default function UiPreviewClient() {
   const [guestV, setGuestV] = useState(false)
   const [idleV, setIdleV] = useState(false)
   const [avoidSlips, setAvoidSlips] = useState(['2026-10-12', '2026-10-21'])
-  const g = GROUPS.find(x => x.members.includes(tab)) ?? GROUPS[0]
-  const all = new Set(Object.keys(LABELS))
+  const [arrangeOpen, setArrangeOpen] = useState(false)
+  const [arrange, setArrange] = useState<Arrangement>({})
+  const [sections, setSections] = useState(DEFAULT_SECTIONS)
+  const all = new Set(sections.filter(s => !s.hidden).map(s => s.id))
+  const groups = orderBy(GROUPS, arrange.bar, x => x.id).map(x => {
+    const pages = orderBy(x.members.filter(m => m !== 'me'), arrange.pages?.[x.id], m => m).filter(m => all.has(m))
+    return { ...x, members: x.id === 'me' ? ['me', ...pages] : pages }
+  }).filter(x => x.members.length > 0)
+  const g = groups.find(x => x.members.includes(tab)) ?? groups[0]
 
   return (
     <ThemeProvider theme={theme} customTheme={null}>
@@ -52,7 +61,7 @@ export default function UiPreviewClient() {
           ui-preview · theme <select value={theme} onChange={e => setTheme(e.target.value)}>
             {['bloom', 'moonlight', 'ember', 'dusk', 'sage', 'obsidian', 'elegant', 'botanical', 'modern', 'warm'].map(t => <option key={t}>{t}</option>)}
           </select>
-          {' '}<button onClick={() => setTab('village')}>village</button>{' '}<button onClick={() => setTab('homeview')}>homeview</button>{' '}<button onClick={() => setTab('lists')}>lists</button>{' '}<button onClick={() => setTab('controls')}>controls</button>{' '}<label><input type="checkbox" checked={guestV} onChange={e => setGuestV(e.target.checked)} /> guest</label>
+          {' '}<button onClick={() => setArrangeOpen(true)}>arrange</button>{' '}<button onClick={() => setTab('brief')}>today</button>{' '}<button onClick={() => setTab('me')}>me</button>{' '}<button onClick={() => setTab('village')}>village</button>{' '}<button onClick={() => setTab('homeview')}>homeview</button>{' '}<button onClick={() => setTab('lists')}>lists</button>{' '}<button onClick={() => setTab('controls')}>controls</button>{' '}<label><input type="checkbox" checked={guestV} onChange={e => setGuestV(e.target.checked)} /> guest</label>
           {' '}<label><input type="checkbox" checked={idleV} onChange={e => setIdleV(e.target.checked)} /> idle</label>
         </div>
         <main style={{ maxWidth: 'min(1240px, 94vw)', margin: '0 auto', padding: '1.2rem 2rem 6rem' }}>
@@ -61,7 +70,7 @@ export default function UiPreviewClient() {
             : g.members.length > 1 && g.id !== 'me'
               ? <SubNav items={g.members.map(m => ({ id: m, label: LABELS[m] }))} activeId={tab} onSelect={setTab} />
               : null}
-          {tab === 'me' && <MeGrid visible={all} onOpen={setTab} userId="" />}
+          {tab === 'me' && <MeGrid visible={all} order={g.members} onOpen={setTab} userId="" />}
           
           {tab === 'notes' && <VoiceRecorder label="Voice note" onText={t => alert('TEXT: ' + t)} />}
           {tab === 'controls' && <div style={{ maxWidth: '62rem', margin: '0 auto', padding: '1rem' }}><ControlPanel spaceId="preview" onSetup={() => {}} /></div>}
@@ -97,7 +106,7 @@ export default function UiPreviewClient() {
               ))}
             </div>
           )}
-          {tab === 'brief' && <DailyBrief userId="" />}
+          {tab === 'brief' && <DailyBrief userId="" arrange={arrange} />}
           {tab === 'tasks' && <><button className="btn btn-primary" onClick={() => setPlan(true)}>Plan the week</button><PlanWeek open={plan} onClose={() => setPlan(false)} userId="" /></>}
           {tab !== 'me' && tab !== 'brief' && tab !== 'notes' && tab !== 'village' && tab !== 'tasks' && tab !== 'habits' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
@@ -116,8 +125,10 @@ export default function UiPreviewClient() {
           <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: "0.78rem", color: "var(--muted)" }}>Chore<input placeholder="Water the plants" style={{ minHeight: 44, padding: "0 0.7rem", border: "1px solid var(--border)", borderRadius: 10, background: "var(--bg)", color: "var(--text)" }} /></label>
           <div style={{ fontSize: "0.62rem", color: "var(--muted)" }}>small hint inside a sheet</div>
         </Sheet>
+        <CustomizePanel open={arrangeOpen} sections={sections} arrange={arrange} groups={GROUPS} pageLabel={id => LABELS[id] ?? id}
+          onChange={p => { if (p.sections) setSections(p.sections); if (p.arrange) setArrange(p.arrange) }} onClose={() => setArrangeOpen(false)} />
         <QuickNote />
-        <HomeBar groups={GROUPS} activeId={tab} onSelect={setTab} />
+        <HomeBar groups={groups} activeId={tab} onSelect={setTab} />
       </div>
     </ThemeProvider>
   )

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { kindSpec, KIND_ORDER, isBathroomIntent } from '@/lib/constants/placeKinds'
+import { kindSpec, KIND_ORDER, isBathroomIntent, hasKind } from '@/lib/constants/placeKinds'
 import type { Place, PlaceStatus } from '@/lib/hooks/usePlaces'
 import type { PlaceFilter } from '@/lib/hooks/usePlaceFilters'
 import { haversineKm } from '@/lib/utils/geo'
@@ -223,12 +223,12 @@ export default function PinFilters({ filters, kindsInUse, tagsInUse, onChange, s
   )
 }
 
-export function applyPinFilters<T extends { name: string; kind: string; status: PlaceStatus; note: string | null; city: string | null; lat: number | null; lng: number | null; tags: string[]; has_bathroom: boolean }>(
+export function applyPinFilters<T extends { name: string; kind: string; kinds?: string[]; status: PlaceStatus; note: string | null; city: string | null; lat: number | null; lng: number | null; tags: string[]; has_bathroom: boolean }>(
   places: T[], filters: PinFilterState, radius: { lat: number; lng: number; km: number } | null = null,
 ): T[] {
   const q = filters.query.trim().toLowerCase()
   return places.filter(p => {
-    if (filters.kind && p.kind !== filters.kind) return false
+    if (filters.kind && !hasKind(p, filters.kind)) return false
     if (filters.status && p.status !== filters.status) return false
     if (filters.tags.length > 0 && !filters.tags.some(t => p.tags.includes(t))) return false
     // Kind label included (2026-09-24) so typing "bathroom" finds every pin
