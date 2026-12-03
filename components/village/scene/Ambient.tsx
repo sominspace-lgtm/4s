@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import type { VillageState } from '@/lib/village/state'
 import type { SeasonPalette } from '@/lib/village/palette'
 import type { WeatherCondition } from '@/lib/village/weather'
@@ -17,7 +18,15 @@ import type { WeatherCondition } from '@/lib/village/weather'
  * reads as a bug; fireflies only when there's actually a forest for them to be
  * over, because an empty village shouldn't be decorated to look less empty.
  */
-export default function Ambient({ village: v, palette, groundY, weatherCondition, warm = false }: {
+// Wrapped in React.memo (round 51, 2026-12-03, "optimize animations for
+// running smoothly") — VillageScene's cast hooks (useWanderer/useCoupleLife)
+// re-render the WHOLE scene every few seconds on their own walk/meet/greet
+// timers, and nothing in the scene isolated that from static-ish subtrees
+// like this one. Ambient's own props (village/palette/groundY/weatherCondition)
+// only change on a real time-of-day/season/weather tick, not on every cast
+// beat, so memo turns "re-render every few seconds forever" into "re-render
+// only when something here actually changed."
+function Ambient({ village: v, palette, groundY, weatherCondition, warm = false }: {
   village: VillageState
   palette: SeasonPalette
   groundY: number
@@ -240,6 +249,8 @@ export default function Ambient({ village: v, palette, groundY, weatherCondition
     </g>
   )
 }
+
+export default memo(Ambient)
 
 // Fixed start points rather than random ones, so the scene is the same picture
 // on every load — the same reasoning as hashPos for plant placement.

@@ -57,6 +57,13 @@
   --t-fast: 150ms ease;
   --t-base: 200ms ease;
   --t-slow: 250ms ease;
+  /* Timing-function only (no duration) — for places that set their own
+     duration dynamically, like the village cast's per-walk glide (round 51,
+     2026-12-03, "optimize animations... like apple home kind of"). Same
+     curve .press already uses for tap feedback: eases out into place with
+     no overshoot, reused here so a multi-second walk settles the same soft
+     way a 120ms tap does. */
+  --t-soft: cubic-bezier(.2, .8, .3, 1);
 
   /* Density / spacing rhythm — compact (controls) → medium (cards) → large (major sections) */
   --space-compact: 0.4rem;
@@ -574,7 +581,17 @@ select, option {
    dodge a touch "sticky hover" bug (see git history), which worked but was
    still a hover effect. cursor: pointer stays — that's a click affordance,
    not a hover one. */
-.village-entity { cursor: pointer; }
+/* Tap feedback (round 51, 2026-12-03, "like apple home kind of") — the
+   standalone `scale` property, NOT `transform: scale()`: most of these `<g>`
+   elements already carry an XML `transform="translate(...)"` attribute for
+   their scene position (see VillagerShape/CatShape/etc. in shapes.tsx), and
+   a CSS `transform` on the same element overrides that attribute outright
+   (the same trap this file's other notes on `transform` vs `scale`/`rotate`
+   already document) — it would scale around the wrong origin AND drop the
+   position. `scale` is its own CSS property per spec and composes with the
+   XML transform instead of replacing it. */
+.village-entity { cursor: pointer; transition: scale 120ms var(--t-soft, cubic-bezier(.2,.8,.3,1)); }
+.village-entity:active { scale: 0.96; }
 .village-entity-selected { filter: drop-shadow(0 0 4px var(--gold)) drop-shadow(0 0 1px var(--gold)); }
 
 /* The sky eases between times of day rather than snapping. This is also the

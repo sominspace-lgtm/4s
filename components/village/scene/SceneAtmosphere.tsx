@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { VillageState } from '@/lib/village/state'
 import type { WeatherCondition } from '@/lib/village/weather'
 
@@ -22,7 +23,8 @@ const WEATHER_CAST: Record<WeatherCondition, [string, number]> = {
   storm: ['#3E4A5C', 0.16],
 }
 
-export default function SceneAtmosphere({ live, timeOfDay, condition, hosting }: {
+// React.memo (round 51, 2026-12-03) — see Ambient.tsx's own note.
+function SceneAtmosphere({ live, timeOfDay, condition, hosting }: {
   live: boolean
   timeOfDay: VillageState['timeOfDay']
   condition: WeatherCondition
@@ -53,3 +55,5 @@ export default function SceneAtmosphere({ live, timeOfDay, condition, hosting }:
     </>
   )
 }
+
+export default memo(SceneAtmosphere)

@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import type { VillageState } from '@/lib/village/state'
 import type { SeasonPalette } from '@/lib/village/palette'
 import type { Celestial as CelestialData } from '@/lib/village/sky'
@@ -47,7 +48,8 @@ const SKY: Record<VillageState['timeOfDay'], [string, string, string]> = {
  * mechanism: because the stops animate rather than swap, dusk becoming night in
  * a tab you left open is a slow wash rather than a snap.
  */
-export default function Sky({ timeOfDay, live, palette, celestial }: {
+// React.memo (round 51, 2026-12-03) — see Ambient.tsx's own note.
+function Sky({ timeOfDay, live, palette, celestial }: {
   timeOfDay: VillageState['timeOfDay']
   live: boolean
   palette: SeasonPalette
@@ -119,3 +121,5 @@ export default function Sky({ timeOfDay, live, palette, celestial }: {
     </>
   )
 }
+
+export default memo(Sky)

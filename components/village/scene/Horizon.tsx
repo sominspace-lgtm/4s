@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import { hashPos } from '@/lib/village/state'
 import type { HorizonPlace } from '@/lib/hooks/useSharedHorizon'
 
@@ -16,7 +17,8 @@ import type { HorizonPlace } from '@/lib/hooks/useSharedHorizon'
  * first, and the version of this that says "invite someone to fill this in"
  * would make being alone feel like a missing feature.
  */
-export default function Horizon({ places, groundY }: { places: HorizonPlace[]; groundY: number }) {
+// React.memo (round 51, 2026-12-03) — see Ambient.tsx's own note.
+function Horizon({ places, groundY }: { places: HorizonPlace[]; groundY: number }) {
   if (!places.length) return null
 
   const points = places.map((p, i) => ({
@@ -50,3 +52,5 @@ export default function Horizon({ places, groundY }: { places: HorizonPlace[]; g
     </g>
   )
 }
+
+export default memo(Horizon)

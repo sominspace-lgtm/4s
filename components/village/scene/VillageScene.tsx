@@ -2669,7 +2669,18 @@ export default function VillageScene({
       <g>
         {!arranging && !settledNight && !sceneHidesFigures && (
           <g
-            style={{ visibility: coupleTogether ? undefined : 'hidden', cursor: activePing ? 'pointer' : undefined }}
+            style={{
+              // Crossfade, not an instant visibility hard-cut (round 51,
+              // 2026-12-03, "optimize animations... like apple home kind
+              // of") — opacity-plus-transition reads as a soft reveal
+              // instead of a pop; pointerEvents stands in for what
+              // `visibility: hidden` used to do for free (an opacity-0
+              // element is still clickable otherwise).
+              opacity: coupleTogether ? 1 : 0,
+              pointerEvents: coupleTogether ? (activePing ? 'auto' : undefined) : 'none',
+              cursor: activePing ? 'pointer' : undefined,
+              transition: 'opacity 420ms var(--t-soft, ease)',
+            }}
             onClick={activePing ? () => setPingOpen(partnerPing && !gathering && partnerPing.selfIsOwner ? 'harry' : 'sylvia') : undefined}
           >
             {/* One idle vignette in three is the week's context pose (gardening
@@ -2681,11 +2692,11 @@ export default function VillageScene({
               : <CoupleInteraction x={life.interactAt.x} y={life.interactAt.y} poseIndex={interactPose} outfit={outfit} />}
           </g>
         )}
-        <g style={{ visibility: coupleTogether ? 'hidden' : undefined }}>
+        <g style={{ opacity: coupleTogether ? 0 : 1, pointerEvents: coupleTogether ? 'none' : undefined, transition: 'opacity 420ms var(--t-soft, ease)' }}>
         {(() => { const p = decorPos('sylvia'); const active = !arranging && !settledNight && !sceneHidesFigures; return (
           <Draggable x={p.x} y={p.y} id="sylvia" arranging={arranging} draggingId={draggingId} onPointerDown={startDrag('sylvia')} r={17}>
             {!(settledNight && !arranging) && !sceneHidesFigures && (
-              <g style={active ? { transform: `translate(${life.sylvia.x - p.x}px, ${life.sylvia.y - p.y}px)`, transition: `transform ${life.sylvia.dur}ms ease-in-out` } : undefined}>
+              <g style={active ? { transform: `translate(${life.sylvia.x - p.x}px, ${life.sylvia.y - p.y}px)`, transition: `transform ${life.sylvia.dur}ms var(--t-soft, cubic-bezier(.2,.8,.3,1))` } : undefined}>
                 <VillagerShape x={0} y={0} name="Sylvia"
                   onClick={() => { if (arranging) return; waveOrDrift('sylvia'); if (activePing && !isSelfFigure('sylvia')) { setPingOpen('sylvia'); return } if (locked) openFigureOrToggle('sylvia')() }}
                   wander={active} pose={life.sylvia.pose} face={life.sylvia.face} outfit={outfit} scale={itemScale('sylvia')} />
@@ -2697,7 +2708,7 @@ export default function VillageScene({
         {(() => { const p = decorPos('harry'); const active = !arranging && !settledNight && !sceneHidesFigures; return (
           <Draggable x={p.x} y={p.y} id="harry" arranging={arranging} draggingId={draggingId} onPointerDown={startDrag('harry')} r={17}>
             {!(settledNight && !arranging) && !sceneHidesFigures && !(soloFigure && !arranging) && (
-              <g style={active ? { transform: `translate(${life.harry.x - p.x}px, ${life.harry.y - p.y}px)`, transition: `transform ${life.harry.dur}ms ease-in-out` } : undefined}>
+              <g style={active ? { transform: `translate(${life.harry.x - p.x}px, ${life.harry.y - p.y}px)`, transition: `transform ${life.harry.dur}ms var(--t-soft, cubic-bezier(.2,.8,.3,1))` } : undefined}>
                 <VillagerShape x={0} y={0} name="Harry"
                   onClick={() => { if (arranging) return; waveOrDrift('harry'); if (activePing && !isSelfFigure('harry')) { setPingOpen('harry'); return } if (locked) openFigureOrToggle('harry')() }}
                   wander={active} pose={life.harry.pose} face={life.harry.face} outfit={outfit} scale={itemScale('harry')} />
@@ -2762,7 +2773,7 @@ export default function VillageScene({
         const catSleeps = (nightish || (holdTarget != null && activeMood.kind !== 'party') || somiMood === 'nap') && !arranging && !gathering
         return (
         <Draggable x={p.x} y={p.y} id="somi" arranging={arranging} draggingId={draggingId} onPointerDown={startDrag('somi')} r={13}>
-          <g style={active ? { transform: `translate(${somiLife.x - p.x}px, ${somiLife.y - p.y}px)`, transition: `transform ${somiLife.dur}ms ease-in-out` } : undefined}>
+          <g style={active ? { transform: `translate(${somiLife.x - p.x}px, ${somiLife.y - p.y}px)`, transition: `transform ${somiLife.dur}ms var(--t-soft, cubic-bezier(.2,.8,.3,1))` } : undefined}>
             {/* A quiet, constant glow so she reads as "the thing you can
                 tap" without competing with the lanterns/windows for
                 attention after dark (round 80, 2026-09-04). */}

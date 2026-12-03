@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import type { Celestial as CelestialData } from '@/lib/village/sky'
 
 /**
@@ -17,7 +18,9 @@ import type { Celestial as CelestialData } from '@/lib/village/sky'
  * than a mask — masks don't inherit `color-mix` custom properties reliably
  * across themes, and a crescent is two circles anyway.
  */
-export default function Celestial({ c }: { c: CelestialData }) {
+// React.memo (round 51, 2026-12-03) — see Ambient.tsx's note; `c` only
+// changes on a real sky tick, not on every cast beat.
+function Celestial({ c }: { c: CelestialData }) {
   const r = c.body === 'sun' ? 15 : 12
 
   if (c.body === 'sun') {
@@ -72,3 +75,5 @@ export default function Celestial({ c }: { c: CelestialData }) {
     </g>
   )
 }
+
+export default memo(Celestial)

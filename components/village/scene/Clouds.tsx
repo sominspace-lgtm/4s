@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import type { VillageState } from '@/lib/village/state'
 
 /**
@@ -19,7 +20,11 @@ import type { VillageState } from '@/lib/village/state'
  * (sepia+hue-rotate) since an <image> can't take a fill color the way the
  * old ellipses could.
  */
-export default function Clouds({ timeOfDay }: { timeOfDay: VillageState['timeOfDay'] }) {
+// React.memo (round 51, 2026-12-03, "optimize animations for running
+// smoothly") — timeOfDay only changes on a real clock tick, not on every
+// cast wander/meet/greet beat, so this should skip almost every re-render
+// VillageScene's cast hooks otherwise trigger. See Ambient.tsx's own note.
+function Clouds({ timeOfDay }: { timeOfDay: VillageState['timeOfDay'] }) {
   const warm = timeOfDay === 'dawn' || timeOfDay === 'dusk'
   const opacity = timeOfDay === 'night' ? 0.22 : timeOfDay === 'day' ? 0.55 : 0.65
   const style: React.CSSProperties = {
@@ -38,3 +43,5 @@ export default function Clouds({ timeOfDay }: { timeOfDay: VillageState['timeOfD
     </g>
   )
 }
+
+export default memo(Clouds)
