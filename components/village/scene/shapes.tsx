@@ -1559,13 +1559,15 @@ export function DistrictLabel({ x, y, icon, label, count = '', onClick, draggabl
    *  count text below. VillageScene passes `openPanel === id`. */
   selected?: boolean
   /** Life pulse (2026-09-07) — 'fresh' warms and enlarges the ambient
-   *  glow, 'faded' dims it and desaturates the symbol. Suppressed while
-   *  hosting (`quiet`), the same as the label text. */
+   *  glow. Suppressed while hosting (`quiet`), the same as the label text.
+   *  'faded' used to dim and desaturate the symbol too (2026-12-03, "do not
+   *  fade anything" — a district going quiet for a while shouldn't make it
+   *  harder to see or tap; it still glows normally). */
   freshness?: 'fresh' | 'faded'
 }) {
-  const pulseOn = freshness && !quiet
-  const glowR = pulseOn && freshness === 'fresh' ? 23 : pulseOn && freshness === 'faded' ? 15 : 19
-  const glowO = pulseOn && freshness === 'fresh' ? 0.3 : pulseOn && freshness === 'faded' ? 0.05 : 0.15
+  const pulseOn = freshness === 'fresh' && !quiet
+  const glowR = pulseOn ? 23 : 19
+  const glowO = pulseOn ? 0.3 : 0.15
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`} onClick={onClick} onPointerDown={onPointerDown}
       onMouseEnter={draggable ? undefined : onHoverIn} onMouseLeave={draggable ? undefined : onHoverOut}
@@ -1610,11 +1612,8 @@ export function DistrictLabel({ x, y, icon, label, count = '', onClick, draggabl
       {/* Scaled up ~30% (round two, 2026-08-27) — measured against a real
           screenshot, the art read as a small prop next to its own label at
           the original coordinates below. This is the one knob that fixes
-          that for all six at once, independent of Home's own extra 1.25x.
-          A 'faded' pulse desaturates and dims the symbol so it reads as
-          untended without disappearing. */}
-      <g transform="scale(1.3)"
-        style={pulseOn && freshness === 'faded' ? { filter: 'saturate(0.45)', opacity: 0.72 } : undefined}>
+          that for all six at once, independent of Home's own extra 1.25x. */}
+      <g transform="scale(1.3)">
         <DistrictArt kind={icon} dark={dark} />
       </g>
       {/* A small numeric corner badge, iOS-notification-style, whenever the
