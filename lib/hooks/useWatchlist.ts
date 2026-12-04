@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { saved } from '@/lib/ui/saveError'
 
 export type WatchlistDomain = 'media' | 'game'
 export type WatchlistStatus = 'watchlist' | 'watching' | 'finished' | 'dropped'
@@ -67,7 +68,7 @@ export function useWatchlist(spaceId: string | null) {
   }
 
   async function removeItem(id: string) {
-    await supabase.from('household_watchlist').delete().eq('id', id)
+    if (!(await saved(supabase.from('household_watchlist').delete().eq('id', id), 'remove that title'))) return false
     setItems(prev => prev.filter(i => i.id !== id))
   }
 

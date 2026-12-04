@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   const q = parseQuick(text.slice(0, 500))
   if (!q) return say('I did not catch anything to add.', 400)
 
-  void admin.from('quick_keys').update({ last_used: new Date().toISOString() }).eq('user_id', userId)
+  await admin.from('quick_keys').update({ last_used: new Date().toISOString() }).eq('user_id', userId)
 
   if (q.kind === 'task') {
     const { error } = await admin.from('work_items').insert({ user_id: userId, title: q.title, status: 'todo' })

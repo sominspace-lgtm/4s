@@ -17,6 +17,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const spaces = await spacesFor(user.id)
   if (!device || !spaces.some(s => s.id === device.space_id)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-  await admin.from('home_devices').update({ revoked_at: new Date().toISOString(), token_hash: null }).eq('id', id)
+  const { error } = await admin.from('home_devices').update({ revoked_at: new Date().toISOString(), token_hash: null }).eq('id', id)
+  if (error) return NextResponse.json({ error: 'The screen could not be removed. Try again.' }, { status: 500 })
   return NextResponse.json({ ok: true })
 }

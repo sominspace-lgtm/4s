@@ -8,6 +8,7 @@ import { useDateIdeas, type DateIdea } from '@/lib/hooks/useDateIdeas'
 import { useWatchlist, type WatchlistDomain, type WatchlistStatus } from '@/lib/hooks/useWatchlist'
 import { uploadDateIdeaPhoto, getDateIdeaPhotoUrls } from '@/lib/storage/dateIdeaPhotos'
 import type { RowSource } from '@/components/notes/CollectionsHub'
+import { saved } from '@/lib/ui/saveError'
 
 // The built-in Reference collections (2026-10-12). Their rows come from the
 // original tables (see lib/collections/system.ts); this hook holds the part
@@ -49,7 +50,7 @@ export function useSystemDef(spaceId: string | null, key: SystemKey) {
   const update = useCallback(async (patch: Partial<Pick<SystemDef, 'view' | 'props'>>) => {
     setDef(d => ({ ...d, ...patch }))
     if (!rowId) return
-    await supabase.from('collections').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', rowId)
+    if (!(await saved(supabase.from('collections').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', rowId), 'save that view'))) return false
   }, [supabase, rowId])
 
   return { def, update }

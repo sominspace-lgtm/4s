@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { logWin } from '@/lib/household/wins'
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
+import { saved } from '@/lib/ui/saveError'
 
 // Little wins (2026-10-20): a quiet feed of what the two of you got done,
 // written whenever a chore, routine or meal is finished. Add a line by hand
@@ -50,8 +51,9 @@ export default function WinsBlock({ spaceId, userId, nameFor }: { spaceId: strin
   }
 
   async function remove(id: string) {
+    const before = wins
     setWins(w => w.filter(x => x.id !== id))
-    await createClient().from('household_wins').delete().eq('id', id)
+    if (!(await saved(createClient().from('household_wins').delete().eq('id', id), 'delete that'))) setWins(before)
   }
 
   const groups: { label: string; rows: Win[] }[] = []

@@ -7,6 +7,7 @@ import { parseTaskInput, type ParsedTask } from '@/lib/utils/parseTask'
 import { taskStage } from '@/lib/utils/taskStage'
 import NoticeBoard from './NoticeBoard'
 import { SkeletonRow } from '@/components/ui/Skeleton'
+import { dueText } from '@/lib/utils/dueText'
 import { useLang } from '@/lib/LangContext'
 import { t, domainLabel } from '@/lib/i18n'
 import Icon, { type IconName } from '@/components/ui/Icon'
@@ -227,7 +228,7 @@ export function WorkRow({ item, onStatus, onRemove, onUpdate }: {
               />
             ) : item.due_date ? (
               <span style={{ ...chip, color: DUE_COLOR[urgency], opacity: 1, fontWeight: urgency === 'overdue' ? 600 : 300 }}>
-                {item.due_date}
+                {dueText(item.due_date)}
               </span>
             ) : null}
 
@@ -431,33 +432,28 @@ export default function MasterDashboard({ userId }: { userId: string }) {
   return (
     <div className="organic specimen" style={{
       background: 'var(--surface2)', border: '1px solid var(--border)', borderTop: '2px solid color-mix(in srgb, var(--gold) 45%, var(--border))',
-      padding: '1.3rem 1.5rem', boxShadow: 'var(--elev-2)',
+      padding: '1.3rem clamp(0.8rem, 3.6vw, 1.5rem)', boxShadow: 'var(--elev-2)',
     }}>
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.9rem', gap: '0.5rem', flexWrap: 'wrap' }} className="tabs-wrap">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.3rem 0.8rem', flexWrap: 'wrap', minWidth: 0 }}>
           <span style={{ fontSize: 'var(--text-card)', fontFamily: 'var(--font-display)', color: 'var(--text)', fontWeight: 400 }}>Tasks</span>
           {overdueCount > 0 && <span style={{ fontSize: '0.6rem', color: 'var(--rose)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{overdueCount} overdue</span>}
           {todayCount > 0   && <span style={{ fontSize: '0.6rem', color: 'var(--amber)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{todayCount} due today</span>}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          {/* Filter chips show in BOTH views now (2026-08-21). They used to
-              be list-only, on the reasoning that the board groups by column
-              rather than urgency — but that left no way to ask "just show me
-              what's overdue" without first switching view, which is exactly
-              the moment you want it. Picking a filter on the board narrows
-              the columns; 'all' restores the full board. */}
-          <div style={{ display: 'flex', gap: '0.2rem' }} className="tabs-wrap">
-            {(['all', 'today', 'upcoming', 'overdue', 'done'] as Filter[]).map(f => (
-              <button key={f} style={tabStyle(filter === f)} onClick={() => setFilter(f)}>{t(f, lang)}</button>
-            ))}
-          </div>
-          <div style={{ display: 'flex', gap: '0.2rem', background: 'var(--hover-bg)', borderRadius: '7px', padding: '0.15rem' }}>
-            <button onClick={() => setView('board')} style={tabStyle(view === 'board')}>Board</button>
-            <button onClick={() => setView('list')} style={tabStyle(view === 'list')}>List</button>
-          </div>
+        <div style={{ display: 'flex', gap: '0.2rem', background: 'var(--hover-bg)', borderRadius: '7px', padding: '0.15rem' }}>
+          <button onClick={() => setView('board')} style={tabStyle(view === 'board')}>Board</button>
+          <button onClick={() => setView('list')} style={tabStyle(view === 'list')}>List</button>
         </div>
+      </div>
+
+      {/* Filter chips show in both views; picking one on the board narrows the
+          columns. One line that scrolls, so they never stack on a phone. */}
+      <div style={{ display: 'flex', gap: '0.2rem', overflowX: 'auto', scrollbarWidth: 'none', marginBottom: '0.8rem' }}>
+        {(['all', 'today', 'upcoming', 'overdue', 'done'] as Filter[]).map(f => (
+          <button key={f} aria-pressed={filter === f} style={{ ...tabStyle(filter === f), flexShrink: 0, minHeight: 36 }} onClick={() => setFilter(f)}>{t(f, lang)}</button>
+        ))}
       </div>
 
       {/* Loading */}
@@ -581,9 +577,11 @@ export default function MasterDashboard({ userId }: { userId: string }) {
         </div>
       )}
 
-      <div style={{ marginTop: '1rem', fontSize: '0.6rem', color: 'var(--muted)', opacity: 0.58, letterSpacing: '0.04em' }}>
-        smart deadlines coming soon · ↻ = recurring · ⇆ = shared with companions
-      </div>
+      {items.some(i => i.status !== 'done') && (
+        <div style={{ marginTop: '1rem', fontSize: '0.68rem', color: 'var(--muted)' }}>
+          Swipe a task right to move it along, left to push it to tomorrow.
+        </div>
+      )}
     </div>
   )
 }

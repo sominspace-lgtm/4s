@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { UNDO_EVENT, type UndoRequest } from '@/lib/ui/undo'
+import { didFail } from '@/lib/ui/saveError'
 
 // The Undo bar (2026-10-26). See lib/ui/undo.ts.
 
@@ -16,7 +17,9 @@ export default function UndoToast() {
     if (timer.current) { clearTimeout(timer.current); timer.current = null }
     const p = pending.current
     pending.current = null
-    if (p) { try { void p.commit() } catch { /* the caller reports its own errors */ } }
+    // A removal that didn't happen puts back whatever the screen had hidden.
+    // The caller reports the error itself (lib/ui/saveError.ts).
+    if (p) void Promise.resolve().then(p.commit).then(r => { if (didFail(r)) p.onUndo?.() }, () => p.onUndo?.())
   }
 
   useEffect(() => {

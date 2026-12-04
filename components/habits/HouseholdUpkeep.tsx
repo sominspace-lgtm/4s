@@ -49,7 +49,7 @@ export default function HouseholdUpkeep({ userId }: { userId: string }) {
         <span style={{ fontSize: '0.7rem', color: 'var(--muted)', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 150ms' }}>▸</span>
         <span style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-card)', fontWeight: 400 }}>Household chores</span>
         {overdue > 0 && (
-          <span style={{ fontSize: '0.6rem', color: 'var(--rose)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{overdue} overdue</span>
+          <span style={{ fontSize: '0.6rem', color: 'var(--rose)', letterSpacing: '0.06em', textTransform: 'uppercase', whiteSpace: 'nowrap', marginLeft: 'auto' }}>{overdue} overdue</span>
         )}
       </summary>
 

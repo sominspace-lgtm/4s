@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useSharedSpaces } from '@/lib/hooks/useSharedSpaces'
 import { logWin } from '@/lib/household/wins'
+import { saved } from '@/lib/ui/saveError'
 
 // "Today was good because…" (2026-10-26). From five in the evening, Today
 // asks for one line. It is saved with the little wins (kind 'good'), and the
@@ -36,7 +37,7 @@ export default function GoodBecause({ userId }: { userId: string }) {
     if (!v || busy) return
     setBusy(true)
     const supabase = createClient()
-    if (mine) await supabase.from('household_wins').delete().eq('id', mine.id)
+    if (mine) { if (!(await saved(supabase.from('household_wins').delete().eq('id', mine.id), 'replace your earlier note'))) { setBusy(false); return } }
     await logWin(supabase, spaceId, userId, 'good', v)
     await load()
     setText(''); setEditing(false); setBusy(false)

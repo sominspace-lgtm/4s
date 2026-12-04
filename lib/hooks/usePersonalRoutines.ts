@@ -5,6 +5,7 @@ import { differenceInCalendarDays } from 'date-fns'
 import { createClient } from '@/lib/supabase/client'
 import { newItemId, todayKey, itemDone, countSteps, type RoutineItem, type ParsedRoutine } from '@/lib/routines/items'
 import { withToday } from '@/lib/routines/streak'
+import { saved, saveFailed } from '@/lib/ui/saveError'
 export type { RoutineItem }
 
 // Personal routines ("Morning routine", "Night routine") — a checklist done
@@ -99,7 +100,7 @@ export function usePersonalRoutines(spaceId: string | null) {
       const now = new Set(patch.items.map(i => i.id))
       await Promise.all([
         ...before.items.filter(i => i.shared && !now.has(i.id)).map(i =>
-          supabase.from('shared_routine_items').delete().eq('routine_id', id).eq('item_id', i.id)),
+          saved(supabase.from('shared_routine_items').delete().eq('routine_id', id).eq('item_id', i.id), 'stop sharing that step')),
         ...patch.items.filter(i => i.shared).map(i => syncMirror(i, id)),
       ])
     }
@@ -119,7 +120,7 @@ export function usePersonalRoutines(spaceId: string | null) {
   async function removeRoutine(id: string) {
     // Cascades to shared_routine_items via its own FK, so a removed routine
     // also stops being visible to a partner, not just to you.
-    await supabase.from('household_routines').delete().eq('id', id)
+    if (!(await saved(supabase.from('household_routines').delete().eq('id', id), 'delete that routine'))) return false
     setRoutines(prev => prev.filter(r => r.id !== id))
   }
 
@@ -129,10 +130,10 @@ export function usePersonalRoutines(spaceId: string | null) {
     if (!spaceId) return
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
-    await supabase.from('shared_routine_items').upsert(
+    await saved(supabase.from('shared_routine_items').upsert(
       { space_id: spaceId, owner_id: user.id, routine_id: routineId, item_id: item.id, label: item.label, done: item.done, updated_at: new Date().toISOString() },
       { onConflict: 'routine_id,item_id' },
-    )
+    ), 'share that step')
   }
 
   async function toggleRoutineItem(routineId: string, itemId: string) {
@@ -143,7 +144,7 @@ export function usePersonalRoutines(spaceId: string | null) {
       ? (itemDone(i, r.cadence_days) ? { ...i, done: false, done_on: null } : { ...i, done: true, done_on: todayKey() })
       : i))
     const { error } = await supabase.from('household_routines').update({ items }).eq('id', routineId)
-    if (error) return
+    if (saveFailed(error, 'tick that step')) return
     setRoutines(prev => prev.map(x => (x.id === routineId ? { ...x, items } : x)))
     const changed = items.find(i => i.id === itemId)
     if (changed?.shared) await syncMirror(changed, routineId)
@@ -160,7 +161,7 @@ export function usePersonalRoutines(spaceId: string | null) {
     const items = r.items.map(i => (i.note ? i : { ...i, done: true, done_on: today }))
     const { error } = await supabase.from('household_routines')
       .update({ items, last_done_at: today, last_done_by: user.id }).eq('id', id)
-    if (error) return
+    if (saveFailed(error, 'mark that routine done')) return
     setRoutines(prev => prev.map(x => (x.id === id ? { ...x, items, last_done_at: today } : x)))
     await recordDay(id)
     // Every shared step gets marked done in the mirror too — otherwise
@@ -185,7 +186,7 @@ export function usePersonalRoutines(spaceId: string | null) {
     if (changed.shared) {
       await syncMirror(changed, routineId)
     } else {
-      await supabase.from('shared_routine_items').delete().eq('routine_id', routineId).eq('item_id', itemId)
+      if (!(await saved(supabase.from('shared_routine_items').delete().eq('routine_id', routineId).eq('item_id', itemId), 'stop sharing that step'))) return 'That did not save.'
     }
     return null
   }

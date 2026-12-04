@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { saved } from '@/lib/ui/saveError'
 
 export interface MemoryLink {
   id: string
@@ -40,7 +41,7 @@ export function useMemoryLinks(spaceId: string | null) {
   }
 
   async function removeLink(id: string) {
-    await supabase.from('memory_links').delete().eq('id', id)
+    if (!(await saved(supabase.from('memory_links').delete().eq('id', id), 'delete that link'))) return false
     setLinks(prev => prev.filter(l => l.id !== id))
   }
 

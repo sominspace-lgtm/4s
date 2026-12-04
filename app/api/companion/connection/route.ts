@@ -48,6 +48,7 @@ export async function DELETE() {
     .maybeSingle()
   if (!pair) return NextResponse.json({ ok: true })
 
-  await supabase.from('companion_connections').delete().eq('pair_id', pair.id)
+  const { error } = await supabase.from('companion_connections').delete().eq('pair_id', pair.id)
+  if (error) return NextResponse.json({ error: 'Could not disconnect. Try again.' }, { status: 500 })
   return NextResponse.json({ ok: true })
 }

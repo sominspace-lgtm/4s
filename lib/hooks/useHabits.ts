@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { format, parseISO, differenceInCalendarDays, addDays } from 'date-fns'
+import { saveFailed } from '@/lib/ui/saveError'
 
 export type ScheduleType = 'daily' | 'interval' | 'weekly'
 
@@ -128,7 +129,7 @@ export function useHabits() {
         .eq('habit_id', habitId)
         .eq('completed_date', dateStr)
       if (error) {
-        console.error('Failed to remove habit completion:', error.message)
+        saveFailed(error, 'untick that habit')
         return { error }
       }
       setMap(prev => ({ ...prev, [habitId]: (prev[habitId] ?? []).filter(d => d !== dateStr) }))
@@ -137,7 +138,7 @@ export function useHabits() {
       if (!user) return { error: new Error('Not signed in') }
       const { error } = await supabase.from('habit_completions').insert({ habit_id: habitId, completed_date: dateStr, user_id: user.id })
       if (error) {
-        console.error('Failed to record habit completion:', error.message)
+        saveFailed(error, 'tick that habit')
         return { error }
       }
       setMap(prev => ({ ...prev, [habitId]: [...(prev[habitId] || []), dateStr] }))
@@ -173,7 +174,7 @@ export function useHabits() {
 
   async function updateSchedule(id: string, schedule: ScheduleInput) {
     const { error } = await supabase.from('habits').update(schedule).eq('id', id)
-    if (error) return { error }
+    if (saveFailed(error, 'save that schedule')) return { error }
     setHabits(prev => prev.map(h => h.id === id ? { ...h, ...schedule } as Habit : h))
     window.dispatchEvent(new CustomEvent('4s:habits-changed'))
     return { error: null }
@@ -184,7 +185,7 @@ export function useHabits() {
     if (!habit) return { error: null }
     const paused = !habit.paused
     const { error } = await supabase.from('habits').update({ paused }).eq('id', id)
-    if (error) return { error }
+    if (saveFailed(error, 'pause that habit')) return { error }
     setHabits(prev => prev.map(h => h.id === id ? { ...h, paused } : h))
     window.dispatchEvent(new CustomEvent('4s:habits-changed'))
     return { error: null }
@@ -192,7 +193,7 @@ export function useHabits() {
 
   async function deleteHabit(id: string) {
     const { error } = await supabase.from('habits').delete().eq('id', id)
-    if (error) return { error }
+    if (saveFailed(error, 'delete that habit')) return { error }
     setHabits(prev => prev.filter(h => h.id !== id))
     setAvoids(prev => prev.filter(h => h.id !== id))
     setCompletions(prev => { const n = { ...prev }; delete n[id]; return n })

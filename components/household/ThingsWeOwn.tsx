@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import Sheet from '@/components/ui/Sheet'
 import GooglePhotosButton from '@/components/ui/GooglePhotosButton'
 import { deleteThingPhotos, getThingPhotoUrls, uploadThingPhoto } from '@/lib/storage/thingPhotos'
+import { saved } from '@/lib/ui/saveError'
 
 // Things we own (2026-10-20): what the house has, with the receipt or a photo
 // and the day the warranty ends. A photo can fill in the details; nothing is
@@ -123,7 +124,7 @@ export default function ThingsWeOwn({ spaceId, userId }: { spaceId: string | nul
       try {
         const paths = await Promise.all(blobs.map(b => uploadThingPhoto(draft.id!, b)))
         const next = [...draft.photo_paths, ...paths]
-        await createClient().from('household_things').update({ photo_paths: next, updated_at: new Date().toISOString() }).eq('id', draft.id)
+        if (!(await saved(createClient().from('household_things').update({ photo_paths: next, updated_at: new Date().toISOString() }).eq('id', draft.id), 'save the photos'))) throw new Error('not saved')
         setDraft({ ...draft, photo_paths: next })
         setUrls(prev => ({ ...prev }))
         void getThingPhotoUrls(next).then(u => setUrls(prev => ({ ...prev, ...u })))
@@ -139,7 +140,7 @@ export default function ThingsWeOwn({ spaceId, userId }: { spaceId: string | nul
     if (!draft?.id) return
     const next = draft.photo_paths.filter(p => p !== path)
     setDraft({ ...draft, photo_paths: next })
-    await createClient().from('household_things').update({ photo_paths: next, updated_at: new Date().toISOString() }).eq('id', draft.id)
+    if (!(await saved(createClient().from('household_things').update({ photo_paths: next, updated_at: new Date().toISOString() }).eq('id', draft.id), 'remove that photo'))) { setDraft(draft); return }
     await deleteThingPhotos([path])
     await load()
   }
@@ -166,7 +167,8 @@ export default function ThingsWeOwn({ spaceId, userId }: { spaceId: string | nul
         if (error || !data) throw error ?? new Error('no row')
         if (draft.pending.length) {
           const paths = await Promise.all(draft.pending.map(b => uploadThingPhoto(data.id as string, b)))
-          await supabase.from('household_things').update({ photo_paths: paths }).eq('id', data.id)
+          // The thing itself is saved; a photo list that fails is reported, not retried as a second thing.
+          await saved(supabase.from('household_things').update({ photo_paths: paths }).eq('id', data.id), 'save the photos')
         }
       }
       setDraft(null)
@@ -180,8 +182,9 @@ export default function ThingsWeOwn({ spaceId, userId }: { spaceId: string | nul
     const { id, name, photo_paths } = draft
     setDraft(null)
     withUndo(`Removing ${name || 'this'}`, async () => {
+      // The row first: if that fails, the photos must still be there.
+      if (!(await saved(createClient().from('household_things').delete().eq('id', id), 'delete that'))) return false
       await deleteThingPhotos(photo_paths)
-      await createClient().from('household_things').delete().eq('id', id)
       await load()
     })
   }

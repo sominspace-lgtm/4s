@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { saved } from '@/lib/ui/saveError'
 
 export interface UnderstandingEntry {
   id: string
@@ -56,7 +57,7 @@ export function useUnderstanding(spaceId: string | null) {
   }
 
   async function removeAnswer(id: string) {
-    await supabase.from('relationship_understanding').delete().eq('id', id)
+    if (!(await saved(supabase.from('relationship_understanding').delete().eq('id', id), 'delete that answer'))) return false
     setEntries(prev => prev.filter(e => e.id !== id))
   }
 

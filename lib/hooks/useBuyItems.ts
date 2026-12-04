@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { format, differenceInDays, parseISO, addDays } from 'date-fns'
+import { saved } from '@/lib/ui/saveError'
 
 export type TrackingMode = 'simple-interval' | 'smart-supply' | 'manual-date'
 export type RefillStatus = 'stocked' | 'backup-stock' | 'running-low' | 'due-to-buy' | 'overdue' | 'snoozed' | 'paused'
@@ -184,7 +185,7 @@ export function useBuyItems() {
       last_bought: today, snoozed_until: null,
       status: item?.tracking_mode === 'smart-supply' && !item.opened_date ? 'backup-stock' : 'stocked',
     }
-    await supabase.from('buy_items').update(patch).eq('id', id)
+    if (!(await saved(supabase.from('buy_items').update(patch).eq('id', id), 'save that purchase'))) return false
     setItems(prev => prev.map(i => i.id === id ? { ...i, ...patch } : i))
     notifyChanged()
   }
@@ -193,14 +194,14 @@ export function useBuyItems() {
   // people often buy backup stock before they start using it.
   async function markOpened(id: string) {
     const today = format(new Date(), 'yyyy-MM-dd')
-    await supabase.from('buy_items').update({ opened_date: today, status: 'stocked' }).eq('id', id)
+    if (!(await saved(supabase.from('buy_items').update({ opened_date: today, status: 'stocked' }).eq('id', id), 'save that'))) return false
     setItems(prev => prev.map(i => i.id === id ? { ...i, opened_date: today, status: 'stocked' } : i))
     notifyChanged()
   }
 
   async function snooze(id: string, days: number) {
     const until = format(addDays(new Date(), days), 'yyyy-MM-dd')
-    await supabase.from('buy_items').update({ snoozed_until: until, status: 'snoozed' }).eq('id', id)
+    if (!(await saved(supabase.from('buy_items').update({ snoozed_until: until, status: 'snoozed' }).eq('id', id), 'snooze that'))) return false
     setItems(prev => prev.map(i => i.id === id ? { ...i, snoozed_until: until, status: 'snoozed' } : i))
     notifyChanged()
   }
@@ -208,13 +209,13 @@ export function useBuyItems() {
   async function togglePaused(id: string) {
     const item = items.find(i => i.id === id)
     const nextStatus: RefillStatus = item?.status === 'paused' ? 'stocked' : 'paused'
-    await supabase.from('buy_items').update({ status: nextStatus }).eq('id', id)
+    if (!(await saved(supabase.from('buy_items').update({ status: nextStatus }).eq('id', id), 'pause that'))) return false
     setItems(prev => prev.map(i => i.id === id ? { ...i, status: nextStatus } : i))
     notifyChanged()
   }
 
   async function update(id: string, patch: Partial<BuyItem>) {
-    await supabase.from('buy_items').update(patch).eq('id', id)
+    if (!(await saved(supabase.from('buy_items').update(patch).eq('id', id), 'save that change'))) return false
     setItems(prev => prev.map(i => i.id === id ? { ...i, ...patch } : i))
     notifyChanged()
   }
@@ -228,13 +229,13 @@ export function useBuyItems() {
     if (feedback === 'too-early') cadence = Math.round(cadence * 1.15)
     if (feedback === 'too-late') cadence = Math.round(cadence * 0.85)
     const patch = { cadence_days: cadence, last_feedback: feedback }
-    await supabase.from('buy_items').update(patch).eq('id', id)
+    if (!(await saved(supabase.from('buy_items').update(patch).eq('id', id), 'save that feedback'))) return false
     setItems(prev => prev.map(i => i.id === id ? { ...i, ...patch } : i))
     notifyChanged()
   }
 
   async function remove(id: string) {
-    await supabase.from('buy_items').delete().eq('id', id)
+    if (!(await saved(supabase.from('buy_items').delete().eq('id', id), 'delete that item'))) return false
     setItems(prev => prev.filter(i => i.id !== id))
     notifyChanged()
   }

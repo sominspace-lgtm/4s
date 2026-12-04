@@ -295,8 +295,22 @@ select, option {
   .mobile-nav { bottom: 5rem !important; }
 }
 
+/* A habit row's ⋯ and its actions: on wider screens the actions just sit in
+   the row (shown on hover) and the ⋯ isn't needed. */
+.habit-more { display: none; align-items: center; justify-content: center; width: 40px; height: 40px; background: none; border: none; cursor: pointer; color: var(--muted); font-size: 1.1rem; }
+.habit-actions { display: contents; }
+
 /* Mobile responsive */
 @media (max-width: 600px) {
+  /* A habit takes two lines on a phone: its name in full, then the week. */
+  .habit-row { flex-wrap: wrap; row-gap: 0.5rem !important; column-gap: 0.45rem !important; }
+  .habit-row .habit-name { flex: 1 1 0 !important; min-width: 0 !important; }
+  .habit-row .habit-days { order: 5; flex-basis: 100% !important; justify-content: space-between; }
+  .habit-row .habit-more { display: inline-flex; width: 32px; margin-right: -6px; }
+  .habit-row .habit-actions { display: none; order: 6; flex-basis: 100%; justify-content: flex-end; gap: 0.6rem; }
+  .habit-row .habit-actions[data-open='true'] { display: flex; }
+  .habit-row .habit-actions > * { opacity: 1 !important; }
+
   .grid-auto { grid-template-columns: 1fr !important; }
   .onboard-theme-grid { grid-template-columns: repeat(4, 1fr) !important; }
 

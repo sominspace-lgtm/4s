@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { saved } from '@/lib/ui/saveError'
 
 export interface VillageRing {
   id: string
@@ -37,7 +38,7 @@ export function useVillageRings(spaceId: string | null) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!clean) {
       // An emptied note clears the ring.
-      await supabase.from('village_rings').delete().eq('space_id', spaceId).eq('year', year)
+      if (!(await saved(supabase.from('village_rings').delete().eq('space_id', spaceId).eq('year', year), 'clear that ring'))) return 'That did not save.'
       setRings(prev => prev.filter(r => r.year !== year))
       return null
     }

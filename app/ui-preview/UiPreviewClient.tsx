@@ -20,9 +20,17 @@ import QuickNote from '@/components/ui/QuickNote'
 import Village from '@/components/village/Village'
 import CustomizePanel, { DEFAULT_SECTIONS } from '@/components/ui/CustomizePanel'
 import { orderBy, type Arrangement } from '@/lib/utils/arrange'
+import TasksTab from '@/components/work/TasksTab'
+import HabitsTab from '@/components/habits/HabitsTab'
+import HouseholdHub from '@/components/household/HouseholdHub'
+import { DEFAULT_HOME_BLOCKS } from '@/lib/utils/householdLayout'
+import { installMock } from './mockData'
 import AvoidRow from '@/components/habits/AvoidRow'
 import WatchList from '@/components/household/WatchList'
 import DateIdeasList from '@/components/household/DateIdeasList'
+
+// Before any database client is created.
+installMock()
 
 const GROUPS: HomeBarGroup[] = [
   { id: 'today',  icon: 'today',     label: 'Today',  members: ['brief'] },
@@ -61,7 +69,7 @@ export default function UiPreviewClient() {
           ui-preview · theme <select value={theme} onChange={e => setTheme(e.target.value)}>
             {['bloom', 'moonlight', 'ember', 'dusk', 'sage', 'obsidian', 'elegant', 'botanical', 'modern', 'warm'].map(t => <option key={t}>{t}</option>)}
           </select>
-          {' '}<button onClick={() => setArrangeOpen(true)}>arrange</button>{' '}<button onClick={() => setTab('brief')}>today</button>{' '}<button onClick={() => setTab('me')}>me</button>{' '}<button onClick={() => setTab('village')}>village</button>{' '}<button onClick={() => setTab('homeview')}>homeview</button>{' '}<button onClick={() => setTab('lists')}>lists</button>{' '}<button onClick={() => setTab('controls')}>controls</button>{' '}<label><input type="checkbox" checked={guestV} onChange={e => setGuestV(e.target.checked)} /> guest</label>
+          {' '}<button onClick={() => setArrangeOpen(true)}>arrange</button>{' '}<button onClick={() => setTab('brief')}>today</button>{' '}<button onClick={() => setTab('me')}>me</button>{' '}{['tasks', 'habits', 'upkeep'].map(x => <button key={x} onClick={() => setTab(x)} style={{ marginRight: 6 }}>real {x}</button>)}<button onClick={() => setTab('village')}>village</button>{' '}<button onClick={() => setTab('homeview')}>homeview</button>{' '}<button onClick={() => setTab('lists')}>lists</button>{' '}<button onClick={() => setTab('controls')}>controls</button>{' '}<label><input type="checkbox" checked={guestV} onChange={e => setGuestV(e.target.checked)} /> guest</label>
           {' '}<label><input type="checkbox" checked={idleV} onChange={e => setIdleV(e.target.checked)} /> idle</label>
         </div>
         <main style={{ maxWidth: 'min(1240px, 94vw)', margin: '0 auto', padding: '1.2rem 2rem 6rem' }}>
@@ -106,9 +114,12 @@ export default function UiPreviewClient() {
               ))}
             </div>
           )}
+          {tab === 'tasks' && <TasksTab userId="u1" />}
+          {tab === 'habits' && <HabitsTab userId="u1" />}
+          {tab === 'upkeep' && <HouseholdHub userId="u1" userEmail="a@b.co" homeBlocks={DEFAULT_HOME_BLOCKS} onChangeHomeBlocks={() => {}} forcedTab="upkeep" />}
           {tab === 'brief' && <DailyBrief userId="" arrange={arrange} />}
           {tab === 'tasks' && <><button className="btn btn-primary" onClick={() => setPlan(true)}>Plan the week</button><PlanWeek open={plan} onClose={() => setPlan(false)} userId="" /></>}
-          {tab !== 'me' && tab !== 'brief' && tab !== 'notes' && tab !== 'village' && tab !== 'tasks' && tab !== 'habits' && (
+          {tab !== 'me' && tab !== 'brief' && tab !== 'notes' && tab !== 'village' && tab !== 'tasks' && tab !== 'habits' && tab !== 'upkeep' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               {[1, 2, 3, 4].map(i => (
                 <section key={i} className="organic specimen" style={{ background: 'var(--surface)', border: '1px solid var(--border)', padding: '1rem 1.2rem' }}>

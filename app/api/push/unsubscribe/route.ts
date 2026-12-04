@@ -12,6 +12,7 @@ export async function POST(request: Request) {
 
   // RLS-scoped (not admin) on purpose — this route should only ever be able
   // to remove a subscription belonging to whoever's actually signed in.
-  await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint).eq('user_id', user.id)
+  const { error } = await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint).eq('user_id', user.id)
+  if (error) return NextResponse.json({ error: 'Could not turn notifications off. Try again.' }, { status: 500 })
   return NextResponse.json({ ok: true })
 }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { useSharedSpaces } from '@/lib/hooks/useSharedSpaces'
+import { saveFailed } from '@/lib/ui/saveError'
 
 export type Energy = 'light' | 'medium' | 'deep'
 
@@ -149,7 +150,7 @@ export function useWorkItems() {
   async function setStatus(id: string, status: WorkItem['status']) {
     const item = items.find(i => i.id === id)
     const { error } = await supabase.from('work_items').update({ status, ...(status === 'done' ? { completed_at: new Date().toISOString() } : {}) }).eq('id', id)
-    if (error) return
+    if (saveFailed(error, 'update that task')) return
     notifyChanged()
 
     if (status === 'done') {
@@ -179,14 +180,14 @@ export function useWorkItems() {
 
   async function update(id: string, fields: Partial<WorkItem>) {
     const { error } = await supabase.from('work_items').update(fields).eq('id', id)
-    if (error) return
+    if (saveFailed(error, 'save that change')) return
     setItems(prev => sortWorkItems(prev.map(i => i.id === id ? { ...i, ...fields } : i)))
     notifyChanged()
   }
 
   async function remove(id: string) {
     const { error } = await supabase.from('work_items').delete().eq('id', id)
-    if (error) return
+    if (saveFailed(error, 'delete that task')) return false
     setItems(prev => prev.filter(i => i.id !== id))
     notifyChanged()
   }

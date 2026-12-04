@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { logWin } from '@/lib/household/wins'
 import { createClient } from '@/lib/supabase/client'
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
+import { saveFailed } from '@/lib/ui/saveError'
 
 export interface Chore {
   id: string
@@ -172,20 +173,20 @@ export function useHousehold(spaceId: string | null) {
     if (!user) return { error: 'Not signed in' }
     const { error } = await supabase.from('household_chores')
       .insert({ user_id: user.id, space_id: spaceId, name, cadence_days, folder })
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
   // Rename a chore or change how often it comes round (2026-10-15).
   async function updateChore(id: string, patch: { name?: string; cadence_days?: number; folder?: string | null; assigned_to?: string | null }) {
     const { error } = await supabase.from('household_chores').update(patch).eq('id', id)
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
   async function setChoreFolder(id: string, folder: string | null) {
     const { error } = await supabase.from('household_chores').update({ folder }).eq('id', id)
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
@@ -211,14 +212,14 @@ export function useHousehold(spaceId: string | null) {
     const { error } = await supabase.from('household_chores')
       .update({ last_done_at: anchor, last_done_by: user.id })
       .eq('id', id)
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     if (chore) void logWin(supabase, spaceId, user.id, 'chore', chore.name)
     await load(); notify(); return { error: null }
   }
 
   async function removeChore(id: string) {
     const { error } = await supabase.from('household_chores').delete().eq('id', id)
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
@@ -235,7 +236,7 @@ export function useHousehold(spaceId: string | null) {
         ...(extra?.recipe_id ? { recipe_id: extra.recipe_id } : {}),
         ...(extra?.servings ? { servings: extra.servings } : {}),
       })
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
@@ -249,19 +250,19 @@ export function useHousehold(spaceId: string | null) {
       user_id: user.id, space_id: spaceId, meal_date: r.meal_date, slot: r.slot, title: r.title,
       kind: r.kind ?? 'cooking', ...(r.recipe_id ? { recipe_id: r.recipe_id } : {}), ...(r.servings ? { servings: r.servings } : {}),
     })))
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
   async function removeMeal(id: string) {
     const { error } = await supabase.from('household_meals').delete().eq('id', id)
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
   async function updateMeal(id: string, fields: Partial<Pick<Meal, 'notes' | 'recipe_url' | 'kind' | 'place_id' | 'title' | 'recipe_id' | 'servings' | 'cook' | 'meal_date' | 'slot'>>) {
     const { error } = await supabase.from('household_meals').update(fields).eq('id', id)
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
@@ -270,7 +271,7 @@ export function useHousehold(spaceId: string | null) {
     if (!user) return { error: 'Not signed in' }
     const { error } = await supabase.from('household_shopping')
       .insert({ user_id: user.id, space_id: spaceId, name, qty, category })
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
@@ -281,7 +282,7 @@ export function useHousehold(spaceId: string | null) {
     const { error } = await supabase.from('household_shopping')
       .update({ got, got_at: got ? new Date().toISOString() : null, got_by: got ? user?.id ?? null : null })
       .eq('id', id)
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
@@ -290,13 +291,13 @@ export function useHousehold(spaceId: string | null) {
   async function clearGot() {
     const q = supabase.from('household_shopping').delete().eq('got', true)
     const { error } = await (spaceId ? q.eq('space_id', spaceId) : q.is('space_id', null))
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
   async function removeShopping(id: string) {
     const { error } = await supabase.from('household_shopping').delete().eq('id', id)
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
@@ -308,25 +309,25 @@ export function useHousehold(spaceId: string | null) {
     if (!user) return { error: 'Not signed in' }
     const { error } = await supabase.from('household_rules')
       .insert({ user_id: user.id, space_id: spaceId, text, category, note })
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
   async function updateRule(id: string, fields: Partial<Pick<HouseRule, 'text' | 'category' | 'note'>>) {
     const { error } = await supabase.from('household_rules').update({ ...fields, updated_at: new Date().toISOString() }).eq('id', id)
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
   async function toggleRuleActive(id: string, active: boolean) {
     const { error } = await supabase.from('household_rules').update({ active, updated_at: new Date().toISOString() }).eq('id', id)
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
   async function removeRule(id: string) {
     const { error } = await supabase.from('household_rules').delete().eq('id', id)
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
@@ -338,7 +339,7 @@ export function useHousehold(spaceId: string | null) {
     if (!user) return { error: 'Not signed in' }
     const { error } = await supabase.from('household_movein_items')
       .insert({ user_id: user.id, space_id: spaceId, name, category })
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
@@ -347,13 +348,13 @@ export function useHousehold(spaceId: string | null) {
     const { error } = await supabase.from('household_movein_items')
       .update({ got, got_at: got ? new Date().toISOString() : null, got_by: got ? user?.id ?? null : null })
       .eq('id', id)
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
   async function removeMoveinItem(id: string) {
     const { error } = await supabase.from('household_movein_items').delete().eq('id', id)
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
@@ -364,21 +365,21 @@ export function useHousehold(spaceId: string | null) {
     if (!user) return { error: 'Not signed in' }
     const { error } = await supabase.from('household_shopping')
       .insert(items.map(i => ({ user_id: user.id, space_id: spaceId, name: i.name, qty: i.qty, category: i.category })))
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
   async function setAway(from: string, until: string) {
     if (!spaceId) return { error: 'No household yet' }
     const { error } = await supabase.rpc('household_set_away', { p_space: spaceId, p_from: from, p_until: until })
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 
   async function endAway() {
     if (!spaceId) return { error: 'No household yet' }
     const { error } = await supabase.rpc('household_back', { p_space: spaceId })
-    if (error) { setError(error.message); return { error: error.message } }
+    if (saveFailed(error, 'save that')) { setError(error!.message); return { error: error!.message } }
     await load(); notify(); return { error: null }
   }
 

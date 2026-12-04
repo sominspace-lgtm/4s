@@ -79,7 +79,7 @@ export default function NoticeBoard({ items, onStatus, onRemove, onUpdate }: Pro
                 onDragEnd={() => { setDragId(null); setDragOverCol(null) }}
                 style={{
                   marginBottom: '0.5rem', opacity: dragId === item.id ? 0.4 : 1,
-                  cursor: 'grab', background: 'var(--surface)', borderRadius: '9px', padding: '0 0.1rem',
+                  cursor: 'grab', background: 'var(--surface)', borderRadius: '9px', padding: '0 0.6rem 0.5rem',
                 }}
               >
                 <WorkRow item={item} onStatus={onStatus} onRemove={onRemove} onUpdate={onUpdate} />

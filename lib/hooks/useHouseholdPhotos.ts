@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { saved } from '@/lib/ui/saveError'
 
 // Our photos (2026-10-24): the household album. Rows in household_photos,
 // files in the private household-photos bucket, shown through short-lived
@@ -104,14 +105,14 @@ export function useHouseholdPhotos(spaceId: string | null, guestOnly = false) {
 
   async function setGuests(id: string, on: boolean) {
     setPhotos(p => p.map(x => (x.id === id ? { ...x, show_guests: on } : x)))
-    await createClient().from('household_photos').update({ show_guests: on }).eq('id', id)
+    if (!(await saved(createClient().from('household_photos').update({ show_guests: on }).eq('id', id), 'change who sees that photo'))) setPhotos(p => p.map(x => (x.id === id ? { ...x, show_guests: !on } : x)))
     notify()
   }
 
   async function remove(p: HouseholdPhoto) {
     setPhotos(list => list.filter(x => x.id !== p.id))
     const supabase = createClient()
-    await supabase.from('household_photos').delete().eq('id', p.id)
+    if (!(await saved(supabase.from('household_photos').delete().eq('id', p.id), 'delete that photo'))) { setPhotos(list => [...list, p]); notify(); return false }
     await supabase.storage.from(BUCKET).remove([p.path])
     notify()
   }

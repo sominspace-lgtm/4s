@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import './globals.css'
+import SaveErrorToast from '@/components/ui/SaveErrorToast'
 
 // Fonts are self-hosted from app/fonts rather than fetched from Google at
 // build time. next/font/google downloads woff2 files from fonts.gstatic.com
@@ -227,6 +228,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         {children}
+        <SaveErrorToast />
         <script dangerouslySetInnerHTML={{
           __html: `if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js')`
         }} />

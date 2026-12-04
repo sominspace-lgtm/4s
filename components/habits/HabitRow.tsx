@@ -10,6 +10,7 @@ import PlantGlyph from './PlantGlyph'
 import IconButton from '@/components/ui/IconButton'
 import SwipeRow from '@/components/ui/SwipeRow'
 import { withUndo } from '@/lib/ui/undo'
+import { saved } from '@/lib/ui/saveError'
 
 interface HabitRowProps {
   habit: Habit & { shared?: boolean }
@@ -23,6 +24,8 @@ interface HabitRowProps {
 
 export default function HabitRow({ habit, completions, days, onToggle, onDelete, onTogglePaused }: HabitRowProps) {
   const [hovered, setHovered] = useState(false)
+  // Phones have no hover, so pause, share and delete open from a ⋯ button.
+  const [actions, setActions] = useState(false)
   const [shared, setShared] = useState(habit.shared ?? false)
   const done = new Set(completions)
   const color = DOMAIN_COLORS[habit.category ?? ''] ?? 'var(--muted)'
@@ -63,7 +66,7 @@ export default function HabitRow({ habit, completions, days, onToggle, onDelete,
   async function toggleShare() {
     const next = !shared
     setShared(next)
-    await createClient().from('habits').update({ shared: next }).eq('id', habit.id)
+    if (!(await saved(createClient().from('habits').update({ shared: next }).eq('id', habit.id), 'change sharing'))) setShared(!next)
   }
 
   const doneToday = done.has(today)
@@ -72,6 +75,7 @@ export default function HabitRow({ habit, completions, days, onToggle, onDelete,
     <SwipeRow disabled={habit.paused} onRight={() => onToggle(habit.id, today)} rightLabel={doneToday ? 'Not today' : 'Done today'}
       onLeft={() => onTogglePaused(habit.id)} leftLabel="Pause" style={{ borderBottom: '1px solid var(--faint)' }}>
     <div
+      className="habit-row"
       style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', padding: '0.55rem 0', opacity: habit.paused ? 0.5 : 1 }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -82,7 +86,7 @@ export default function HabitRow({ habit, completions, days, onToggle, onDelete,
         <PlantGlyph plant={plant} />
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', minWidth: '110px', flexShrink: 0 }}>
+      <div className="habit-name" style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', minWidth: '110px', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
           <div style={{ width: 6, height: 6, borderRadius: '50%', background: dueToday ? color : 'var(--faint)', flexShrink: 0, opacity: 0.9 }} />
           <span style={{ fontSize: '0.9rem', color: 'var(--text)' }}>{habit.name}</span>
@@ -101,7 +105,7 @@ export default function HabitRow({ habit, completions, days, onToggle, onDelete,
         </span>
       </div>
 
-      <div style={{ display: 'flex', gap: '0.3rem', flex: 1, overflowX: 'auto' }}>
+      <div className="habit-days" style={{ display: 'flex', gap: '0.3rem', flex: 1, overflowX: 'auto' }}>
         {days.map(d => {
           const isT = isToday(parseISO(d))
           const future = isFuture(parseISO(d + 'T23:59:59'))
@@ -156,6 +160,9 @@ export default function HabitRow({ habit, completions, days, onToggle, onDelete,
           : <span style={{ opacity: 0.5 }}>new</span>}
       </div>
 
+      <button className="habit-more" onClick={() => setActions(a => !a)} aria-expanded={actions} aria-label={`More for ${habit.name}`}>⋯</button>
+
+      <div className="habit-actions" data-open={actions}>
       <IconButton
         label={habit.paused ? 'Resume tracking' : 'Pause tracking'}
         onClick={() => onTogglePaused(habit.id)}
@@ -177,6 +184,7 @@ export default function HabitRow({ habit, completions, days, onToggle, onDelete,
         size={10}
         style={{ opacity: hovered ? 0.4 : 0, transition: 'opacity 0.15s' }}
       >✕</IconButton>
+      </div>
     </div>
     </SwipeRow>
   )

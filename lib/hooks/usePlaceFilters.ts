@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { saved } from '@/lib/ui/saveError'
 
 export interface PlaceFilter {
   id: string
@@ -47,7 +48,7 @@ export function usePlaceFilters(spaceId: string | null) {
   }
 
   async function removeFilter(id: string) {
-    await supabase.from('place_filters').delete().eq('id', id)
+    if (!(await saved(supabase.from('place_filters').delete().eq('id', id), 'delete that saved area'))) return false
     setFilters(prev => prev.filter(f => f.id !== id))
   }
 

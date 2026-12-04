@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { saved } from '@/lib/ui/saveError'
 
 export interface ListItem {
   id: string
@@ -71,7 +72,7 @@ export function useLists(spaceId: string | null) {
   }
 
   async function removeList(id: string) {
-    await supabase.from('household_lists').delete().eq('id', id)
+    if (!(await saved(supabase.from('household_lists').delete().eq('id', id), 'delete that list'))) return false
     setLists(prev => prev.filter(l => l.id !== id))
   }
 

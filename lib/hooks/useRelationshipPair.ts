@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { saved } from '@/lib/ui/saveError'
 
 export interface RelationshipPair {
   id: string
@@ -59,7 +60,7 @@ export function useRelationshipPair(userId: string, userEmail: string) {
   }
 
   async function remove(id: string): Promise<void> {
-    await supabase.from('relationship_pairs').delete().eq('id', id)
+    if (!(await saved(supabase.from('relationship_pairs').delete().eq('id', id), 'remove that connection'))) return
     await load(); notifyChanged()
   }
 

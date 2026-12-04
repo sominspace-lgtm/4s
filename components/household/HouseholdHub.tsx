@@ -198,7 +198,7 @@ export default function HouseholdHub({ userId, userEmail, homeBlocks, onChangeHo
   function nameFor(uid: string | null): string | null {
     if (!uid) return null
     if (uid === userId) return 'You'
-    return members.find(m => m.member_id === uid)?.member_email ?? null
+    return members.find(m => m.member_id === uid)?.member_email.split('@')[0] ?? null
   }
 
   function daysAgo(dateStr: string): string {
@@ -547,7 +547,7 @@ export default function HouseholdHub({ userId, userEmail, homeBlocks, onChangeHo
       const due = dueLabel(c)
       const meta = [
         `every ${c.cadence_days}d`,
-        c.last_done_at && nameFor(c.last_done_by) ? `last ${nameFor(c.last_done_by)}, ${daysAgo(c.last_done_at)}` : null,
+        c.last_done_at && nameFor(c.last_done_by) ? `done ${daysAgo(c.last_done_at)} by ${c.last_done_by === userId ? 'you' : nameFor(c.last_done_by)}` : null,
       ].filter(Boolean).join(' · ')
       return (
         <SwipeRow key={c.id} onRight={() => void doneChore(c)} rightLabel="Done"
@@ -570,9 +570,9 @@ export default function HouseholdHub({ userId, userEmail, homeBlocks, onChangeHo
     }
 
     return (
-      <details open style={{ border: '1px solid var(--border)', borderRadius: '10px', padding: '0.7rem 0.9rem' }}>
+      <details open>
         <summary style={{ cursor: 'pointer', display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
-          <span style={{ fontSize: '0.82rem', color: 'var(--text)' }}>Chores</span>
+          <span style={{ fontSize: '0.82rem', color: 'var(--text)' }}>All chores</span>
           <span style={{ fontSize: '0.62rem', color: 'var(--muted)', opacity: 0.7 }}>{sortedChores.length}</span>
         </summary>
         <div style={{ marginTop: '0.7rem' }}>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { pickHousehold } from '@/lib/utils/householdSpace'
+import { saved } from '@/lib/ui/saveError'
 
 export interface SharedSpace {
   id: string
@@ -56,7 +57,7 @@ export function useSharedSpaces(userId: string) {
   }
 
   async function removeSpace(id: string) {
-    await supabase.from('shared_spaces').delete().eq('id', id)
+    if (!(await saved(supabase.from('shared_spaces').delete().eq('id', id), 'delete that space'))) return false
     setSpaces(prev => prev.filter(s => s.id !== id))
   }
 
@@ -85,7 +86,7 @@ export function useSharedSpaces(userId: string) {
   }
 
   async function removeMember(id: string) {
-    await supabase.from('shared_space_members').delete().eq('id', id)
+    if (!(await saved(supabase.from('shared_space_members').delete().eq('id', id), 'remove that person'))) return false
     setMembers(prev => prev.filter(m => m.id !== id))
   }
 
@@ -104,7 +105,7 @@ export function useSharedSpaces(userId: string) {
   }
 
   async function declineInvite(id: string) {
-    await supabase.from('shared_space_members').delete().eq('id', id)
+    if (!(await saved(supabase.from('shared_space_members').delete().eq('id', id), 'decline that invite'))) return false
     setMembers(prev => prev.filter(m => m.id !== id))
   }
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { saved } from '@/lib/ui/saveError'
 
 // Set up "add oat milk" from the iPhone lock screen (2026-10-19). Makes a
 // personal key (only its hash is saved) and shows the steps for a Shortcut
@@ -41,7 +42,7 @@ export default function ShortcutConnect() {
   async function turnOff() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
-    await supabase.from('quick_keys').delete().eq('user_id', user.id)
+    if (!(await saved(supabase.from('quick_keys').delete().eq('user_id', user.id), 'turn the shortcut off'))) return false
     setHas(false); setKey(null)
   }
 

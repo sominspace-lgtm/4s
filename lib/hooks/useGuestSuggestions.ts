@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { saved } from '@/lib/ui/saveError'
 
 export interface GuestSuggestion {
   id: string
@@ -44,8 +45,8 @@ export function useGuestSuggestions(spaceId: string | null) {
 
   const dismiss = useCallback(async (id: string) => {
     setSuggestions(prev => prev.filter(s => s.id !== id))
-    await supabase.from('guest_contributions').update({ status: 'hidden' }).eq('id', id)
-  }, [supabase])
+    if (!(await saved(supabase.from('guest_contributions').update({ status: 'hidden' }).eq('id', id), 'dismiss that suggestion'))) await load()
+  }, [supabase, load])
 
   return { suggestions, loading, dismiss, reload: load }
 }

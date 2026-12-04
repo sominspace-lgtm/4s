@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { isRestingScene, type Scene } from '@/lib/smarthome/apply'
 import { isOn, kindOf, stateOf, sceneTarget, type DeviceKind, type DeviceState } from '@/lib/smarthome/capabilities'
+import { saved } from '@/lib/ui/saveError'
 
 export interface SmartHomeDevice {
   id: string
@@ -124,7 +125,7 @@ export function useSmartHome(spaceId: string | null) {
     if (!spaceId) return
     lastSceneWriteRef.current = JSON.stringify(next)
     setActiveScene(next)
-    await supabase.from('shared_spaces').update({ active_scene: next }).eq('id', spaceId)
+    if (!(await saved(supabase.from('shared_spaces').update({ active_scene: next }).eq('id', spaceId), 'save the scene'))) return false
   }
 
   async function addDevice(name: string, room: string | null, kind: DeviceKind = 'switch'): Promise<string | null> {
@@ -195,7 +196,7 @@ export function useSmartHome(spaceId: string | null) {
   }
 
   async function removeDevice(id: string) {
-    await supabase.from('household_smarthome_devices').delete().eq('id', id)
+    if (!(await saved(supabase.from('household_smarthome_devices').delete().eq('id', id), 'remove that device'))) return false
     setDevices(prev => prev.filter(d => d.id !== id))
   }
 
@@ -203,13 +204,13 @@ export function useSmartHome(spaceId: string | null) {
   async function persistScenes(next: Scene[]) {
     if (!spaceId) return
     setScenes(next)
-    await supabase.from('shared_spaces').update({ scenes: next }).eq('id', spaceId)
+    if (!(await saved(supabase.from('shared_spaces').update({ scenes: next }).eq('id', spaceId), 'save your scenes'))) return false
   }
 
   async function saveBinDays(next: BinDays) {
     if (!spaceId) return
     setBinDays(next)
-    await supabase.from('shared_spaces').update({ bin_days: next }).eq('id', spaceId)
+    if (!(await saved(supabase.from('shared_spaces').update({ bin_days: next }).eq('id', spaceId), 'save the bin days'))) return false
   }
 
   /** Save the devices' current on/off state as a named scene (or overwrite

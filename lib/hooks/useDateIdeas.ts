@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { Energy } from './useWorkItems'
+import { saved } from '@/lib/ui/saveError'
 
 export type DateIdeaStatus = 'idea' | 'planned' | 'done'
 
@@ -85,7 +86,7 @@ export function useDateIdeas(spaceId: string | null) {
   }
 
   async function removeIdea(id: string) {
-    await supabase.from('date_ideas').delete().eq('id', id)
+    if (!(await saved(supabase.from('date_ideas').delete().eq('id', id), 'delete that date idea'))) return false
     setIdeas(prev => prev.filter(i => i.id !== id))
   }
 
