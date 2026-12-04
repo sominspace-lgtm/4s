@@ -2671,16 +2671,21 @@ export default function VillageScene({
         {!arranging && !settledNight && !sceneHidesFigures && (
           <g
             style={{
-              // Crossfade, not an instant visibility hard-cut (round 51,
-              // 2026-12-03, "optimize animations... like apple home kind
-              // of") — opacity-plus-transition reads as a soft reveal
-              // instead of a pop; pointerEvents stands in for what
-              // `visibility: hidden` used to do for free (an opacity-0
-              // element is still clickable otherwise).
-              opacity: coupleTogether ? 1 : 0,
-              pointerEvents: coupleTogether ? (activePing ? 'auto' : undefined) : 'none',
+              // Round 51 (2026-12-03) tried an opacity crossfade here instead
+              // of an instant visibility cut, chasing a softer "apple home"
+              // feel — reverted the same day ("some icons are translucent
+              // and some items are overlayed with multiple frames"): this
+              // swap isn't a crossfade between two states of the SAME
+              // content, it's a swap between two STRUCTURALLY DIFFERENT
+              // renderings (one combined couple sprite at life.interactAt
+              // vs. two separately-positioned individual sprites) — opacity
+              // alone doesn't remove either from paint/hit-testing, so for
+              // the whole transition both sets were genuinely stacked and
+              // half-see-through at once, every single time the couple met
+              // or parted. Back to the outright visibility swap; no overlap
+              // window to manage.
+              visibility: coupleTogether ? undefined : 'hidden',
               cursor: activePing ? 'pointer' : undefined,
-              transition: 'opacity 420ms var(--t-soft, ease)',
             }}
             onClick={activePing ? () => setPingOpen(partnerPing && !gathering && partnerPing.selfIsOwner ? 'harry' : 'sylvia') : undefined}
           >
@@ -2693,7 +2698,7 @@ export default function VillageScene({
               : <CoupleInteraction x={life.interactAt.x} y={life.interactAt.y} poseIndex={interactPose} outfit={outfit} />}
           </g>
         )}
-        <g style={{ opacity: coupleTogether ? 0 : 1, pointerEvents: coupleTogether ? 'none' : undefined, transition: 'opacity 420ms var(--t-soft, ease)' }}>
+        <g style={{ visibility: coupleTogether ? 'hidden' : undefined }}>
         {(() => { const p = decorPos('sylvia'); const active = !arranging && !settledNight && !sceneHidesFigures; return (
           <Draggable x={p.x} y={p.y} id="sylvia" arranging={arranging} draggingId={draggingId} onPointerDown={startDrag('sylvia')} r={17}>
             {!(settledNight && !arranging) && !sceneHidesFigures && (
